@@ -41,6 +41,8 @@ a = lua.index('CFG.WEB.HTML = [=====[') + len('CFG.WEB.HTML = [=====[')
 b = lua.index(']=====]', a)
 open(LUA, 'w', encoding='utf-8').write(lua[:a] + page + lua[b:])
 
+# pack : arborescence gma2/ (à copier tel quel à la racine d'une clé USB, ou son contenu
+# dans le dossier gma2_V_3.x.x d'onPC), plus la page et le mode d'emploi
 os.makedirs(os.path.join(ROOT, 'dist'), exist_ok=True)
 with zipfile.ZipFile(os.path.join(ROOT, 'dist/ColorPick_grandMA2.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     z.write(os.path.join(ROOT, 'LISEZMOI.txt'), 'LISEZMOI.txt')
@@ -48,5 +50,5 @@ with zipfile.ZipFile(os.path.join(ROOT, 'dist/ColorPick_grandMA2.zip'), 'w', zip
     for sub in ('plugins', 'importexport'):
         d = os.path.join(ROOT, 'gma2', sub)
         for f in sorted(os.listdir(d)):
-            z.write(os.path.join(d, f), sub + '/' + f)
+            z.write(os.path.join(d, f), 'gma2/' + sub + '/' + f)
 print(len(keys), 'clés ; index.html', len(page), 'octets ; plugin et zip à jour')

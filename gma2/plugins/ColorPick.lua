@@ -4756,6 +4756,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 .band{padding-block:clamp(18px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
 header .wrap{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;justify-content:space-between}
+.links{flex-basis:100%;margin:0;font-size:14px;color:var(--soft)}
+.links a{color:var(--ink)}
+.chg{font-size:13px;color:var(--soft);align-self:center}
 h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0}
 .sub{color:var(--soft);margin:6px 0 0;max-width:60ch}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
@@ -4768,10 +4771,11 @@ button.ghost{border-color:transparent;color:var(--soft)}
 .prev{background:var(--btn);color:#fff;border-radius:12px;padding:14px;overflow-x:auto}
 .prev .row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:center;margin:6px 0}
 .prev .lab{font-size:11px;font-weight:600;color:#aeb2b8;text-align:right}
-.prev .cells{display:flex;flex-wrap:wrap;gap:4px}
+.prev .cells{display:flex;flex-wrap:nowrap;gap:4px}
+.prev .rows{min-width:max-content}
 .prev .b{flex:none;width:58px;height:40px;border-radius:6px;background:#3c3c3c;border:1px solid #5a5a5a;color:#e9eaec;font-size:10px;line-height:1.1;display:flex;align-items:flex-end;justify-content:center;text-align:center;padding:3px 2px;overflow:hidden;overflow-wrap:normal;cursor:pointer;font-family:inherit}
 .prev .b.on{border-color:#ffb020;box-shadow:inset 0 0 0 2px #ffb020}
-.prev .b.c{color:#111;font-weight:600;text-shadow:0 0 3px rgba(255,255,255,.7)}
+.prev .b.c{font-weight:600}
 .prev .gap{width:14px}
 .legend{color:var(--soft);font-size:13px;margin:8px 0 0}
 nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -4794,9 +4798,12 @@ table.ed{border-collapse:collapse;width:100%;min-width:640px}
 table.ed th{text-align:left;font-size:13px;font-weight:600;color:var(--soft);padding:8px 6px;background:var(--panel);border-bottom:1px solid var(--line);white-space:nowrap}
 table.ed td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 table.ed tr:last-child td{border-bottom:0}
-table.ed td.num{width:78px}table.ed td.idx{width:34px;color:var(--soft);font-size:13px;text-align:center}
+table.ed td.num{width:78px}table.ed td.grp{width:150px}table.ed td.mv{width:64px;white-space:nowrap}table.ed td.idx{width:34px;color:var(--soft);font-size:13px;text-align:center}
 table.ed td.x{width:44px}
-.x button{min-height:36px;padding:4px 10px}
+.x button,.mv button{min-height:36px;padding:4px 10px}
+.mv button{padding:4px 8px}
+.mv button+button{margin-left:4px}
+button:disabled{opacity:.3;cursor:default}
 .add{margin-top:10px}
 .msgs{margin:0;padding:0;list-style:none;display:grid;gap:4px}
 .msgs li{font-size:14px;padding:6px 10px;border-radius:6px;background:color-mix(in srgb,var(--acc) 10%,var(--bg));border-left:3px solid var(--acc)}
@@ -4806,7 +4813,7 @@ pre{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:9}
 .drop{outline:3px dashed var(--acc);outline-offset:-10px}
 footer{color:var(--soft);font-size:13px}
-@media(max-width:600px){table.ed{font-size:14px}.prev .b{width:50px}}
+@media(max-width:600px){table.ed{font-size:14px}.prev .b{width:46px;height:36px;font-size:9px}.prev .row{grid-template-columns:52px minmax(0,1fr)}}
 </style>
 
 <header class="band"><div class="wrap">
@@ -4816,8 +4823,10 @@ footer{color:var(--soft);font-size:13px}
     <label class="file" id="openL">Ouvrir un fichier…<input type="file" id="open" accept=".txt,text/plain"></label>
     <button class="main" id="dl">Télécharger ColorPick_config.txt</button>
     <button id="cp">Copier le texte</button>
+    <span class="chg" id="chg"></span>
     <button class="ghost" id="reset">Revenir au fichier ouvert</button>
   </div>
+  <p class="links" id="links"><a href="https://github.com/Edrig/gma2-busking-colorpick">Le plugin sur GitHub</a> · <a href="https://github.com/Edrig/gma2-busking-colorpick/raw/main/dist/ColorPick_grandMA2.zip">Télécharger le pack complet (zip)</a> · <a href="https://github.com/Edrig/gma2-busking-colorpick/blob/main/LISEZMOI.txt">Mode d'emploi</a></p>
 </div></header>
 
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -4877,6 +4886,7 @@ function parse(text){
   return st;
 }
 const pad = (s, n) => s + ' '.repeat(Math.max(1, n - s.length));
+function textOf(st){ const keep = S; S = st; try { return text(); } finally { S = keep; } }   // texte normalisé d'un état
 function text(){
   const o = ['# ColorPick - réglages','# Lignes "clé = valeur" ; une ligne qui commence par # est un commentaire.',
     '# Se modifie ici, ou depuis la console : LUA "CP(\'CONFIG\')".','# Après une modification à la main : LUA "CP(\'RELOAD\')".'];
@@ -4958,6 +4968,7 @@ function check(){
 // ---- rendu ----
 const rgb = c => `rgb(${[c.r,c.g,c.b].map(v => Math.round(Math.max(0, Math.min(100, +v || 0)) * 2.55)).join(',')})`;
 const past = (c, w) => { const p = (+w || 50) / 100; return `rgb(${[c.r,c.g,c.b].map(v => Math.round(((+v || 0) * (1 - p) + 100 * p) * 2.55)).join(',')})`; };
+const ink = c => { const [r, g, b] = [c.r, c.g, c.b].map(v => Math.max(0, Math.min(100, +v || 0)) / 100); return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.45 ? '#111' : '#fff'; };
 const toHex = c => '#' + [c.r,c.g,c.b].map(v => Math.round(Math.max(0, Math.min(100, +v || 0)) * 2.55).toString(16).padStart(2, '0')).join('');
 let PV = { sel: { 2: true, 3: true }, col: 9, pastel: false };   // état de l'aperçu (comme sur la console)
 function preview(){
@@ -4966,11 +4977,11 @@ function preview(){
   const groups = S.groups.map((g, i) => btn(g.name, PV.sel[i] ? 'on' : '', '', `data-pg="${i}"`)).join('') + '<span class="gap"></span>' + btn('ALL', '', '', 'data-pg="all"') + btn('NONE', '', '', 'data-pg="none"');
   const mode = ['UNI','DÉGRADÉ','ODD EVEN'].map((t, k) => btn(t, k === 0 ? 'on' : '')).join('') + '<span class="gap"></span>' + ['A','B','SWAP A/B','WINGS'].map(t => btn(t)).join('')
     + '<span class="gap"></span>' + ['AUCUN','G→D','D→G','C→EXT','EXT→C'].map((t, k) => btn(t, k === 0 ? 'on' : '')).join('') + btn('CUT FADE');
-  const cols = S.colors.map((c, n) => btn(c.name, 'c' + (PV.col === n + 1 ? ' on' : ''), `background:${PV.pastel ? past(c, pw) : rgb(c)}`, `data-pc="${n + 1}"`)).join('')
+  const cols = S.colors.map((c, n) => btn(c.name, 'c' + (PV.col === n + 1 ? ' on' : ''), `background:${PV.pastel ? past(c, pw) : rgb(c)};color:${PV.pastel ? '#111' : ink(c)}`, `data-pc="${n + 1}"`)).join('')
     + '<span class="gap"></span>' + btn('PASTEL', PV.pastel ? 'on' : '', '', 'data-pp="1"') + btn('LOAD') + btn('GO', '', 'background:#7a1d1d');
-  $('#prev').innerHTML = `<div class="row"><span class="lab">GROUPES</span><div class="cells">${groups}</div></div>`
+  $('#prev').innerHTML = `<div class="rows"><div class="row"><span class="lab">GROUPES</span><div class="cells">${groups}</div></div>`
     + `<div class="row"><span class="lab">MODE</span><div class="cells">${mode}</div></div>`
-    + `<div class="row"><span class="lab">COULEUR</span><div class="cells">${cols}</div></div>`;
+    + `<div class="row"><span class="lab">COULEUR</span><div class="cells">${cols}</div></div></div>`;
   const on = S.groups.filter((g, i) => PV.sel[i]).map(g => g.name), c = S.colors[PV.col - 1];
   $('#leg').textContent = `Aperçu du layout ${S.v['numeros.layout'] || 20} (une seule rangée de couleurs) : clique les groupes, une couleur, PASTEL pour essayer. `
     + (on.length && c ? `${on.join(', ')} → ${c.name}${PV.pastel ? ' pastel (blanc ' + pw + ' %)' : ''}.` : 'Aucun groupe sélectionné.');
@@ -5006,9 +5017,10 @@ function keysHTML(sec){
   }).join('') + '</div>';
 }
 function grid(list, L, cols, newRow, max){
-  let h = '<div class="scroll"><table class="ed"><thead><tr><th></th>' + cols.map(c => `<th>${c.h}</th>`).join('') + '<th></th></tr></thead><tbody>';
+  let h = '<div class="scroll"><table class="ed"><thead><tr><th></th>' + cols.map(c => `<th>${c.h}</th>`).join('') + '<th></th><th></th></tr></thead><tbody>';
   list.forEach((r, i) => {
     h += `<tr><td class="idx">${L}${i+1}</td>` + cols.map(c => `<td class="${c.cls || ''}">${c.f ? c.f(r, i) : inp(`${L}-${i}-${c.k}`, r[c.k], c.ph || '')}</td>`).join('')
+      + `<td class="mv"><button data-mv="${L}-${i}-up" aria-label="Monter ${L}${i+1}" ${i ? '' : 'disabled'}>↑</button><button data-mv="${L}-${i}-dn" aria-label="Descendre ${L}${i+1}" ${i < list.length - 1 ? '' : 'disabled'}>↓</button></td>`
       + `<td class="x"><button data-del="${L}-${i}" aria-label="Supprimer ${L}${i+1}">✕</button></td></tr>`;
   });
   h += '</tbody></table></div>';
@@ -5023,7 +5035,7 @@ function panel(err){
   let h = `<div class="sec"><h2>${SECS.find(s => s.id === tab).t}</h2><p class="hint">${esc(HINT[tab])}</p>`;
   const msgs = err[tab] || [];
   if (tab === 'general' || tab === 'numeros') h += keysHTML(tab);
-  if (tab === 'groupes') h += grid(S.groups, 'g', [{k:'name',h:'Nom du bouton'},{k:'grp',h:'Groupe MA2',cls:'num',ph:'12'},{k:'sat',h:'Séquence',ph:'20.101'},{k:'past',h:'Pastel',ph:'vide = aucun'},{k:'opt',h:'Options',ph:'roue, rgb, blocks=2'}], NEW.g, 10);
+  if (tab === 'groupes') h += grid(S.groups, 'g', [{k:'name',h:'Nom du bouton'},{k:'grp',h:'Groupe MA2',cls:'grp',ph:'12 ou nom'},{k:'sat',h:'Séquence',ph:'20.101'},{k:'past',h:'Pastel',ph:'vide = aucun'},{k:'opt',h:'Options',ph:'roue, rgb, blocks=2'}], NEW.g, 10);
   if (tab === 'couleurs') h += grid(S.colors, 'c', [{k:'name',h:'Nom'},{h:'Couleur',f:(c, i) => `<input type="color" id="c-${i}-pick" value="${toHex(c)}" aria-label="Couleur ${esc(c.name)}">`},
     {k:'r',h:'R',cls:'num'},{k:'g',h:'G',cls:'num'},{k:'b',h:'B',cls:'num'},{k:'w',h:'Blanc',cls:'num'},{k:'wheel',h:'RGB roue',ph:'ex. 80 90 100'}], null);
   if (tab === 'fx'){ h += keysHTML('fx') + grid(S.fx, 'f', [{k:'name',h:'Nom'},{k:'c',h:'Effet couleur',cls:'num'},{k:'d',h:'Effet dimmer',cls:'num'},{k:'sc',h:'Séq. couleur',cls:'num',ph:'auto'},{k:'sd',h:'Séq. dimmer',cls:'num',ph:'auto'},{k:'opt',h:'Blocks',ph:'0/2/3'}], NEW.f, 8); }
@@ -5049,10 +5061,15 @@ function render(full){
     const bad = new Set((err[tab] || []).map(m => m.id));
     document.querySelectorAll('#panel input').forEach(el => el.classList.toggle('err', bad.has(el.id)));
   }
+  // modifications par rapport au fichier ouvert (lignes réellement différentes)
+  const a = text().split('\n'), b0 = origLines;
+  const n = a.filter(l => l.trim() && !l.startsWith('#') && !b0.has(l)).length;
+  $('#chg').textContent = n ? `${n} ligne${n > 1 ? 's' : ''} modifiée${n > 1 ? 's' : ''}` : 'aucune modification';
   clearTimeout(saveT);
   saveT = setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify({orig, text: text()})); } catch(e){} }, 300);
 }
-function load(t, o){ S = parse(t); if (o !== undefined) orig = o; render(true); }
+let origLines = new Set();
+function load(t, o){ if (o !== undefined) orig = o; origLines = new Set(textOf(parse(orig || t)).split('\n')); S = parse(t); render(true); }
 const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2600); };
 
 // ---- événements ----
@@ -5070,7 +5087,8 @@ $('#panel').addEventListener('input', e => {
   if ((m = id.match(/^c-(\d+)-[rgb]$/))){ const p = document.getElementById(`c-${m[1]}-pick`); if (p) p.value = toHex(S.colors[+m[1]]); }
 });
 $('#panel').addEventListener('click', e => {
-  const d = e.target.closest('[data-del]'), a = e.target.closest('[data-add]');
+  const d = e.target.closest('[data-del]'), a = e.target.closest('[data-add]'), mv = e.target.closest('[data-mv]');
+  if (mv){ const [L, i, w] = mv.dataset.mv.split('-'), l = LISTS()[L], j = +i + (w === 'up' ? -1 : 1); if (j >= 0 && j < l.length){ [l[+i], l[j]] = [l[j], l[+i]]; render(true); const nb = document.querySelector(`[data-mv="${L}-${j}-${w}"]`) || document.querySelector(`[data-mv="${L}-${j}-${w === 'up' ? 'dn' : 'up'}"]`); if (nb) nb.focus(); } return; }
   if (d){ const [L, i] = d.dataset.del.split('-'); if (L === 'c' && S.colors.length <= 14 && !confirmDel(d)) return; LISTS()[L].splice(+i, 1); render(true); }
   if (a){ LISTS()[a.dataset.add].push(NEW[a.dataset.add]()); render(true); }
 });
