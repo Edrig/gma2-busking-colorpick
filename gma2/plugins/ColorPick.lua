@@ -4619,7 +4619,6 @@ end })
 -- groupes du show, l'ouvre dans le navigateur, puis attend : la page enregistre
 -- ColorPick_config-<jeton>.txt dans Téléchargements ; OK dans grandMA2 le lit, le vérifie,
 -- garde l'ancien en ColorPick_config.bak, l'enregistre et recharge le plugin.
--- (même principe que The Picker Plugin de Locardium : page locale + fichier rapatrié)
 CFG.WEB = {}
 function CFG.WEB.json(v)
   local s = tostring(v or ""):gsub('[%c"\\<>&]', function(c)
