@@ -28,8 +28,8 @@ la couleur part avec fondu et delay, sans toucher au programmer.
 
 ## Les layouts
 
-Layouts 20 et 21 : captures sur grandMA2 onPC. Layouts 22 et 23 : rendus à partir des layouts et
-des images générés par le plugin, avec les réglages d'exemple.
+Layouts 20 à 22 : captures sur grandMA2 onPC. Layout 23 : rendu à partir du layout et des
+boutons générés par le plugin, avec les réglages d'exemple.
 
 **Layout 20 : le picker.** Groupes, modes, delay, une rangée de couleurs, pastel, LOAD / GO, looks.
 
