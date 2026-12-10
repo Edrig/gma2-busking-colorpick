@@ -1,0 +1,103 @@
+# ColorPick - réglages
+# Lignes "clé = valeur" ; une ligne qui commence par # est un commentaire.
+# Se modifie ici, ou depuis la console : LUA "CP('CONFIG')".
+# Après une modification à la main : LUA "CP('RELOAD')".
+
+[general]
+fade              = 0.6      # durée du fondu CUT / FADE (s)
+delay             = 1        # durée de la vague de delay (s)
+pastel_blanc      = 50       # % de blanc ajouté en pastel
+pastel_rgb        = 0.4      # pastel des groupes sans blanc (0 à 1)
+voie_blanche      = ColorRGB5 # attribut de la voie blanche
+noms_au_dessus    = non      # nom écrit au-dessus des groupes (oui / non)
+securite          = oui      # vérifier les objets avant de les remplacer (oui / non)
+paires            = toutes   # couleurs des boutons à 2 couleurs : toutes, ou une liste (ex. Blanc, Rouge, Bleu)
+cache_paires      = 1200     # images de paires gardées au pool en plus des précalculées (pool MA2 : 100 Mo)
+
+[numeros]
+macros            = 1000     # macros MACROS+1 à MACROS+140
+images            = 1000     # images IMAGES+1 à IMAGES+8098 (plus avec 9 ou 10 groupes)
+layout            = 20       # layout principal
+layout_fx         = 21       # layout FX
+layout_fx_groupes = 22       # layout FX par groupe (macros MACROS+141 à +253)
+layout_reglages   = 23       # layout RÉGLAGES (réglages sur la console, macros MACROS+261 à +390)
+presets_fx        = 101      # presets couleur 4.x à 4.x+30
+preset_lowfx      =          # preset bas des effets (vide = cherché par nom)
+preset_highfx     =          # preset haut des effets (vide = cherché par nom)
+executors_pastel  = 111-199  # executors libres pour les pastels (ex. 111-199)
+
+[groupes]
+# nom du bouton | groupe MA2 (numéro ou nom) | séquence | séquence pastel | options
+# options : roue (pas de pastel ni de dégradé), rgb (pas de voie blanche),
+#           blocks=2 (grille rangée colonne par colonne), odd=rangees
+# Projecteurs du groupe rangés de gauche à droite. 10 groupes au plus.
+MAC Face | 3 | 20.101 |  | roue
+MAC CONTRE | 4 | 20.102 |  | roue
+LED RUSH | LED RUSH | 20.103 | 20.113 | 
+LED NAPPAGE | 12 | 20.106 | 20.116 | blocks=2
+LED SOL | 13 | 20.107 | 20.117 | 
+LED LAT SOL | 14 | 20.108 | 20.118 | 
+STRB A | 40 | 20.109 | 20.119 | 
+STRB B | 41 | 20.110 | 20.120 | 
+
+[couleurs]
+# nom | R | G | B | blanc (0 à 100) | RGB envoyé aux roues (option, ex. 80 90 100)
+# Exactement 14 couleurs. Après un changement : IMAGES, REMACRO puis SETUP.
+Blanc | 100 | 100 | 100 | 100
+CTB | 60 | 75 | 100 | 100 | 80 90 100
+CTO | 100 | 55 | 10 | 100 | 100 100 100
+Rouge | 100 | 0 | 0 | 0
+Orange | 100 | 45 | 0 | 0
+Jaune | 100 | 90 | 0 | 0
+Lime | 60 | 100 | 0 | 0
+Vert | 0 | 100 | 20 | 0
+Cyan | 0 | 90 | 100 | 0
+Bleu ciel | 20 | 55 | 100 | 0
+Bleu | 0 | 10 | 100 | 0
+Violet | 55 | 15 | 90 | 0
+Magenta | 100 | 0 | 80 | 0
+Rose | 100 | 25 | 45 | 0
+
+[fx]
+# FX par groupe : layout FX GROUPES, installé par LUA "CP('FXGINSTALL')"
+sequences_color   = 400-415  # séquences FX COLOR créées par FXGINSTALL (une ligne du pool)
+sequences_dimmer  = 416-431  # séquences FX DIM créées par FXGINSTALL (une autre ligne)
+executors_fx      = 121-199  # executors libres (page des groupes) où poser ces séquences
+fondu_fx          = 1        # fondu au départ et à l'arrêt des FX (s)
+effet_modele_color = 54     # effet copié pour créer un FX COLOR absent
+effet_modele_dimmer = 55    # effet copié pour créer un FX DIM absent
+# nom | effet couleur | effet dimmer | séquence couleur | séquence dimmer | options
+# option : blocks=0/2/4/8 (1 à 4 valeurs ; par défaut 0/2/3)
+# Effet absent du pool : FXGINSTALL le crée (copie du modèle), puis Take Selection à la
+# main avec le groupe. Colonne vide = pas de bouton pour cet effet.
+# Séquences vides = créées par FXGINSTALL : COLOR sur la ligne 400 / DIM sur la ligne 416 8 rangées au plus.
+LED RUSH | 54 | 55 | 400 | 416
+LED NAPPAGE | 128 | 144 | 402 | 418 | blocks=0/2/4/8
+LED SOL | 129 | 145 | 403 | 419
+LED LAT SOL | 130 | 146 | 404 | 420
+STRB A+B | 131 | 147 | 405 | 421
+
+[dimmers]
+# REFRESH DIM : réécrit la cue 1 de chaque séquence : le groupe au niveau choisi, rien d'autre
+niveau            = 100      # niveau du dimmer stocké en cue 1 (%, 100 = Full)
+# nom | groupe MA2 OU liste de projecteurs (ex. 211,216) | séquence(s) | options de la ligne
+# options : niveau=80
+HD120 GRILL | 12 | 10
+LED SIDE | 14 | 11
+LED SOL EXT | 28 | 267
+LED SOL INT | 29 | 211
+
+[bumps]
+# REFRESH BUMP : cue 1 = groupe au niveau + preset couleur ; cue 2 "release" = dimmer + couleur en Release
+niveau            = 100      # niveau du dimmer en cue 1 (%, 100 = Full)
+preset_couleur    = 4.129    # preset couleur en cue 1 (ex. 4.129 ; vide = pas de couleur)
+cue_release       = oui      # cue 2 "release" : dimmer + couleur en Release (oui / non)
+fondu_release     = 0.6      # fondu de la cue release (s)
+trig_release      = follow   # départ de la cue release (follow = enchaîne tout de suite, go = attend un Go)
+# nom | groupe MA2 OU liste de projecteurs (ex. 211,216) | séquence(s) | options de la ligne
+# options (remplacent les réglages ci-dessus pour cette ligne) : niveau=80 preset=4.130 preset=non release=1.5 release=non trig=go
+GRILL JARDIN | 201,202,205,206 | 208
+GRILL COUR | 203,204,207,208 | 209
+SOL EXT | 28 | 270
+SOL INT | 29 | 271
+LAT SOL | 14 | 213

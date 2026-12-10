@@ -1,0 +1,442 @@
+ColorPick pour grandMA2
+=======================
+
+Color picker de busking en layout : groupes en toggle, 14 couleurs, modes UNI /
+DÉGRADÉ / ODD-EVEN, delay, pastel, CUT / FADE, mode LOAD + GO, 8 mémoires de looks,
+paire harmonieuse, et un second layout pour les couleurs d'effets et de bump.
+
+Contenu du zip
+--------------
+  plugins/ColorPick.lua + ColorPick.xml   le plugin
+  plugins/ColorPick_config.txt            les réglages (groupes, couleurs, temps, numéros)
+  importexport/cp_<numéro>.xml            6 054 images des boutons (48 x 48)
+  importexport/cp_font.txt                police utilisée pour redessiner les images
+  LISEZMOI.txt                            ce fichier
+
+Ce que le plugin utilise dans le show (à garder libre)
+------------------------------------------------------
+  Images      1001 à 7460 avec les 8 groupes du réglage (2001 à 7460 = boutons de
+              groupe à deux couleurs). La plage 1001 à 9098 reste réservée (plus
+              loin si tu passes à 9 ou 10 groupes). Dans le pool, seulement ~2 100
+              images en permanence + au plus 1 200 en cache (voir CACHE DES PAIRES).
+              9199 à 9351 : layout 22 FX GROUPES.
+  Macros      1001 à 1055 et 1131 à 1140 (layout 20), 1061 à 1114 (layout FX),
+              1141 à 1253 (layout FX GROUPES)
+  Layouts     20 "ColorPick", 21 "ColorPick FX" et 22 "ColorPick FX GROUPES"
+  Presets     4.101 à 4.131 (layout FX seulement)
+  Séquences   20.101 à 20.110 : tes séquences "Colors ..." existantes
+              20.113 à 20.120 : séquences pastel, créées par SETUP. Si l'un
+              de ces executors est déjà pris, SETUP prend le premier executor
+              libre de la page 20 (à partir de 20.111), te le dit et le retient.
+              20.121 à 20.199 : executors des séquences FX créées par FXGINSTALL
+  Séquences   400-415 (FX COLOR) et 416-431 (FX DIM) : séquences des FX créées par
+              FXGINSTALL (premières libres)
+  Variables   $PK_S (état du plugin), $PK_X (FX par groupe), $PK_L1 à $PK_L8 (looks), $PK_ACT
+Ces numéros se changent dans les réglages (voir RÉGLAGES).
+
+Les groupes MA2 utilisés sont listés dans les réglages, section [groupes]. Leurs
+projecteurs doivent être rangés de gauche à droite (jardin vers cour) : c'est
+l'ordre du dégradé, du delay et de l'odd/even.
+
+
+0. DANS LE SHOW ttz_edrig_2k26 (où ColorPicker v11 est déjà installé)
+-------------------------------------------------------------------
+  ColorPick reprend les séquences "Colors ..." créées par ColorPicker v11 sur les
+  executors 20.101 à 20.110. Groupes utilisés : 3 MAC Face (20.101), 4 MAC CONTRE
+  (20.102), "LED RUSH" = les 6 Rush Par réunis (20.103, ancienne séquence LED INT),
+  12 LED NAPPAGE en grille 2 x 4 (20.106), 13 LED SOL (20.107), 14 LED LAT SOL
+  (20.108), 40 STRB A (20.109), 41 STRB B (20.110). 20.104 et 20.105 (anciens
+  LED EXT et LED TOTEM) ne servent plus : mets-les sur Off.
+  SETUP réécrit les cues 1-14 des séquences utilisées avec les couleurs de ColorPick.
+  Avant SETUP, le plugin vérifie que ces executors portent bien un nom "Colors ...".
+  - Le layout 5 et les macros du v11 restent dans le show mais afficheront ou
+    lanceront les mauvaises couleurs : supprime-les à la main si tu n'en veux plus.
+  - Ne lance PAS la macro "Delete Color Picker" du v11 : elle supprimerait les
+    executors 20.101 à 20.110, donc les séquences de ColorPick.
+  - Layout FX : si tes effets de couleur utilisent les presets lowFX / highFX du
+    v11, mets leurs numéros dans FX_LOW_PRESET / FX_HIGH_PRESET en haut du plugin
+    (ou renomme-les "ColorPicker lowFX" / "ColorPicker highFX") avant FXINSTALL.
+
+1. PREMIÈRE INSTALLATION  (sur une copie du show)
+-------------------------------------------------
+  a. Copier le contenu de  importexport/  dans le dossier importexport de grandMA2,
+     et  plugins/  dans le dossier plugins.
+     onPC : C:\ProgramData\MA Lighting Technologies\grandma\gma2_V_3.x.x\
+     Console : clé USB, dossier gma2\, puis sélectionner la clé comme lecteur.
+  b. Importer le plugin dans le pool Plugins, puis le lancer.
+     Il vérifie que ses emplacements sont libres, importe les images, crée les
+     macros et le layout 20. L'import des images prend plusieurs minutes.
+  c. LUA "CP('SETUP')"     restocke les cues de couleur (voir plus bas) et crée
+                           les séquences pastel.
+  d. LUA "CP('PRECALC')"   optionnel : précalcule les paires utiles en dégradé et
+                           odd/even, pour qu'elles partent aussi vite qu'en UNI.
+  e. LUA "CP('FXINSTALL')" optionnel : layout 21 (couleurs d'effet et de bump).
+
+  INSTALLATION SUR CONSOLE (grandMA2 full / light / ultra-light, depuis une clé USB)
+  -------------------------------------------------------------------------------
+  1. Sur le PC : copier le contenu du zip dans le dossier gma2 de la clé
+     (clé:/gma2/plugins/ et clé:/gma2/importexport/).
+  2. Console : brancher la clé, Backup > Select Drive > la clé.
+  3. Pool Plugins : Edit sur une case vide > Import > ColorPick.xml.
+  4. LUA "CP('CONSOLE')"  copie de la clé vers le disque interne ce qui manque
+     ou a changé (plugin, réglages, police, ~6 000 images), puis reste sur le
+     disque interne. Journal dans le Command Line Feedback. Les réglages internes
+     différents sont gardés en ColorPick_config.bak.
+     (L'installation, UPDATE et UPGRADE font aussi cette copie toutes seules si
+     la clé est le lecteur sélectionné.)
+  5. ReloadPlugins, puis lancer le plugin depuis le pool (installation),
+     ou LUA "CP('AUTO')" puis LUA "CP('RESETUP')" comme ci-dessous.
+  La clé peut ensuite être retirée. Pour une mise à jour : nouveau zip sur la
+  clé, Select Drive > la clé, LUA "CP('CONSOLE')", ReloadPlugins.
+  Modifier les réglages sur console : LUA "CP('CONFIG')" (pas besoin du PC).
+
+  SETUP RAPIDE SUR UN NOUVEAU SHOW
+  --------------------------------
+  1. LUA "CP('AUTO')"   lit le show (groupes, séquences "DIM ..." / "BUMP ...",
+                        effets "FX COLOR ..." / "FX DIM ...") et prépare
+                        plugins/ColorPick_config_auto.txt. Rien n'est modifié dans
+                        le show. Les sections vides sont remplies directement ;
+                        ailleurs, ce qui est trouvé est ajouté en commentaire
+                        "#+ ..." (enlever "#+ " pour l'activer). Il propose ensuite
+                        de remplacer les réglages (l'ancien fichier est gardé en
+                        ColorPick_config.bak).
+  2. Compléter les "?" (groupe pas deviné d'après le nom de la séquence).
+  3. LUA "CP('RESETUP')", puis REFRESH DIM, REFRESH BUMP et FXGINSTALL.
+
+2. MISE À JOUR
+--------------
+  Seulement ColorPick.lua a changé : le remplacer, recharger le plugin.
+  Mise à jour vers le cache des paires (pool plein) : remplacer ColorPick.lua et
+    ColorPick_config.txt, recharger le plugin, puis  LUA "CP('TRIM')"  (une fois).
+  Nouveaux boutons : copier importexport/, remplacer le plugin, recharger, puis
+    LUA "CP('UPGRADE')"   importe seulement les images manquantes, recrée les
+                          macros et les layouts (rapide).
+  Images existantes modifiées :  LUA "CP('UPDATE')"  (réimporte tout, long).
+
+
+COMMANDES  (dans la ligne de commande)
+--------------------------------------
+  LUA "CP('CONFIG')"      modifie les réglages depuis la console (voir RÉGLAGES)
+  LUA "CP('RELOAD')"      relit les réglages après modification du fichier sur le PC
+  LUA "CP('SETUP')"       cues de couleur + séquences pastel
+  LUA "CP('SETUP MAC')"   SETUP des seuls groupes à roue (MAC) ; aussi
+                          "SETUP 3" (3e groupe) ou "SETUP LED SOL" (nom du bouton).
+                          Même chose pour PRECALC : "PRECALC MAC"...
+  LUA "CP('PRECALC')"     cues précalculées (dégradé, odd/even)
+  LUA "CP('PRIO')"        remet les séquences pastel en priorité normale (les
+                          bumps / strobes en High repassent devant le pastel)
+  LUA "CP('AB')"          SWAP A/B : échange les deux couleurs des groupes
+                          sélectionnés (dégradé inversé, odd/even inversé) ;
+                          sans sélection, tous les groupes à deux couleurs.
+                          Bouton "SWAP A/B" sur le layout 20, à côté de A et B.
+  LUA "CP('REFRESH')"     après une modif du CONTENU d'un groupe (projecteurs
+                          ajoutés, retirés, réordonnés) : restocke les cues de
+                          couleur (UNI, delays, précalculées si PRECALC fait,
+                          pastel) et les presets couleur FX, puis renvoie la
+                          couleur en cours. "REFRESH LED SOL", "REFRESH 3 4",
+                          "REFRESH MAC" : seulement ces groupes. Ne touche que
+                          les séquences "Colors ..." / "Pastel ..." et les
+                          presets "CP ...".
+  LUA "CP('FXINSTALL')"   installe le layout 21
+  LUA "CP('FXGINSTALL')"  installe (ou refait) le layout 22 FX GROUPES : voir plus bas
+  LUA "CP('FXGLAYOUT')"   redessine seulement les images, macros et le layout 22
+  LUA "CP('AUTO')"        lit le show et propose un fichier de réglages pré-rempli
+  LUA "CP('REGLAGES')"    layout 23 : modifier tous les réglages avec des boutons
+  LUA "CP('WEB')"         onPC : page des réglages dans le navigateur, rapatriée par OK
+  LUA "CP('CONSOLE')"     console : copie le pack de la clé USB vers le disque interne
+  LUA "CP('RESETUP')"     tout refaire de zéro (une confirmation) : IMAGES, REMACRO,
+                          SETUP, PRECALC (si utilisé), FXINSTALL, FXGINSTALL.
+                          Long (10 à 20 min) ; journal dans le Command Line Feedback.
+  LUA "CP('RESETUP RAPIDE')"  pareil sans redessiner les images (quelques minutes).
+  LUA "CP('REFRESH DIM')"   réécrit la cue 1 des séquences de [dimmers] : le groupe
+                          au niveau choisi (Full par défaut), rien d'autre.
+  LUA "CP('REFRESH BUMP')"  réécrit les bumps de [bumps] : cue 1 = groupe au niveau
+                          + preset couleur ; cue 2 "release" = dimmer + couleur en
+                          Release (Follow, 0,6 s par défaut). Voir RÉGLAGES.
+  LUA "CP('UNLOCK')"      une seule action ColorPick à la fois : un bouton pressé
+                          pendant une action longue est ignoré. UNLOCK débloque si
+                          une action a planté sans se terminer.
+  LUA "CP('FXOFF')"       arrête tous les FX du layout 22 (bouton TOUT OFF)
+  LUA "CP('FXGLAYOUT')"   répare le layout 22 (images redessinées, macros, boutons)
+                          sans toucher aux effets, aux séquences ni aux réglages
+  LUA "CP('UPGRADE')"     importe les images manquantes, recrée macros et layouts
+  LUA "CP('UPDATE')"      réimporte toutes les images, recrée macros et layouts
+  LUA "CP('RELAYOUT')"    réimporte les images, recrée les layouts
+  LUA "CP('REMACRO')"     recrée les macros et les layouts
+  LUA "CP('LAYOUT')"      recrée le layout 20 ;  CP('FXLAYOUT') : le layout 21
+  LUA "CP('IMAGES')"      redessine toutes les images d'après GROUPS et COLORS,
+                          puis les réimporte et recrée les layouts (voir plus bas)
+  LUA "CP('POOL')"      inventaire du pool d'images (ne modifie rien) : images de
+                          ColorPick (permanentes, absentes, en cache, restes) et liste
+                          des AUTRES images du show dans le Command Line Feedback.
+  LUA "CP('OLD')"       inventaire de l'ancien ColorPicker v11 (ne modifie rien) :
+                          layouts, macros, executors de la page 20, séquences,
+                          presets couleur et images dont le nom évoque un color
+                          picker, avec "GARDER" sur ce que ColorPick utilise encore.
+  LUA "CP('CLEANOLD')"  supprime les restes de l'ancien ColorPicker v11, après
+                          confirmation : layout "Color Picker", macros "lowFX ..." /
+                          "highFX ..." / "Delete Color Picker", executors de la page 20
+                          "Colors ..." / "Pastel ..." qui ne sont plus dans les groupes,
+                          images du v11. Liste exacte dans le Command Line Feedback avant
+                          de confirmer. Ne touche ni aux séquences, ni à ColorPick, ni
+                          aux autres images (symboles de projecteurs, photos...).
+  LUA "CP('TRIM')"      allège le pool (après confirmation) : retire les boutons à deux
+                          couleurs non précalculés et les restes d'anciennes versions,
+                          puis importe les images permanentes qui manquent. Seulement
+                          des images "CP ..." des numéros 2001 et plus ; les fichiers de
+                          importexport ne sont pas touchés. À lancer une fois après la
+                          mise à jour, ou si la console affiche "Copy image failed. Size
+                          of image pool has reached".
+  LUA "CP('TIME')"        chrono : affiche le temps de chaque clic dans le
+                          Command Line Feedback (même commande pour l'arrêter)
+  Au chargement du show : le plugin doit avoir "Execute on Load" activé (pool
+  Plugins > Edit > Execute on Load, en jaune ; ColorPick.xml l'active à l'import).
+  Sinon, après un chargement de show, les boutons ne répondent plus : lancer le
+  plugin une fois depuis le pool, ou taper  Plugin "ColorPick".
+  Les macros appellent  Plugin ColorPick  en secours : le plugin doit s'appeler
+  exactement "ColorPick" dans le pool.
+
+
+CACHE DES PAIRES (boutons de groupe à deux couleurs)
+----------------------------------------------------
+  Le pool d'images MA2 est limité à 100 Mo, soit ~6 400 images de bouton : il ne
+  peut pas contenir les ~5 500 boutons à deux couleurs ET le reste du show.
+  Restent au pool en permanence : les boutons de base et les paires précalculées
+  (dégradés et odd/even de PRECALC, ~1 200 images). Une autre paire s'importe de
+  importexport la première fois qu'elle s'affiche (le bouton prend ses deux
+  couleurs une fraction de seconde après la lumière, qui part tout de suite) ;
+  au-delà de cache_paires images (1 200 par défaut), les paires affichées le moins
+  récemment ressortent du pool et reviendront à leur prochain affichage.
+  Réglage : cache_paires dans ColorPick_config.txt (0 = pas de cache : les paires
+  non précalculées montrent seulement la couleur A).
+  Le dossier importexport doit garder tous les fichiers cp_<numéro>.xml.
+
+LAYOUT 20 - COLORPICK
+---------------------
+  GROUPES   Clic = sélectionne / désélectionne. Le bouton prend la couleur du
+            groupe sur scène : disque uni, fondu (dégradé) ou rayures (odd/even).
+            Anneau = non sélectionné, disque = sélectionné, anneau blanc = focus.
+            ALL / NONE : tout sélectionner / rien.
+  MODE      UNI, DÉGRADÉ (A vers B), ODD EVEN (A / B un sur deux).
+            A / B : la couleur que le prochain clic va régler.
+            WINGS 0 / 2 : dégradé simple ou en miroir depuis le centre.
+  DELAY     AUCUN, G>D, D>G, C>EXT, EXT>C : vague de 1 s (DELAY_TIME).
+  CUT/FADE  Changement sec, ou fondu de 0,6 s (FADE_TIME).
+  COULEUR   14 couleurs, appliquées aux groupes sélectionnés.
+            PASTEL : ajoute du blanc (pas sur les MAC à roue).
+            DIRECT / LOAD : en LOAD les clics préparent, GO envoie tout d'un coup.
+  LOOKS     8 mémoires de l'état complet : pastel + couleurs, mode, delay et wings
+            de chaque groupe, tels qu'ils sont sur scène.
+            STORE puis L1..L8 : enregistre. L1..L8 seul : rappelle tout d'un coup
+            (en CUT ou FADE ; en LOAD, le look se charge et part au GO).
+            Anneau = vide, plein = enregistré, anneau intérieur = look en cours.
+            Les groupes sans couleur dans le look ne sont pas touchés.
+            Enregistrer sur un look déjà plein le remplace, sans confirmation.
+  HARMO     Tire au hasard une paire de couleurs harmonieuse pour les groupes
+            sélectionnés : voisines en DÉGRADÉ, complémentaires en ODD EVEN ;
+            en UNI les groupes prennent une couleur sur deux (A, B, A, B...).
+            Ce sont les paires de PRECALC : après PRECALC elles partent aussitôt.
+  Les MAC à roue de couleurs n'ont ni dégradé ni pastel.
+
+LAYOUT 21 - COLORPICK FX
+------------------------
+  COULEUR 1    copie la couleur dans le preset "ColorPicker lowFX"
+  COULEUR 2    copie dans "ColorPicker highFX"
+  BUMP / STRB  copie dans le preset 4.129 "ColorPicker bump"
+  SWAP échange 1 et 2 ; PASTEL passe les trois en pastel.
+  Tes effets de couleur doivent utiliser les presets lowFX / highFX comme valeurs
+  basse / haute, et tes bumps / strobes le preset 4.129. Si lowFX / highFX
+  n'existent pas, le plugin les crée en 4.130 / 4.131.
+
+
+LAYOUT 22 - COLORPICK FX GROUPES
+--------------------------------
+  Une rangée par groupe de LED, chacune avec SES deux effets (couleur, dimmer) et
+  ses propres réglages :
+    COLOR / DIM     marche / arrêt de la séquence de l'effet, avec fondu (fondu_fx, 1 s)
+    SIN  PHASE 1  BUMP  FLYOUT 1  FLYOUT 2
+                    forme des deux effets (Assign Form 8 / 13 / 17 / 21.1 / 21.2)
+    BLOCK 0 / 2 / 3 Assign Effect ... /blocks=  (autres valeurs par rangée : option
+                    blocks=0/2/4/8 en 6e colonne, ex. LED NAPPAGE / HD120)
+    WINGS 0 / 2     Assign /wings= Effect ...
+    RST             Sin, Block 0, Wings 0
+  TOUT OFF (en haut à droite) arrête tous les FX ; les réglages restent.
+  Les couleurs restent communes : presets 4.130 / 4.131 (lowFX / highFX), réglés
+  depuis le layout 21.
+
+  MISE EN PLACE
+  1. Une copie des effets 54 (couleur) et 55 (dimmer) par groupe, à la main
+     (Copy Effect, puis sélection du groupe et Take Selection dans la copie).
+     Réglage actuel (section [fx] de ColorPick_config.txt, modifiable) :
+       groupe        effets      séquences COLOR / DIM
+       LED RUSH      54 / 55     400 / 416
+       LED NAPPAGE   128 / 144   402 / 418   (blocks 0 / 2 / 4 / 8)
+       LED SOL       129 / 145   403 / 419
+       LED LAT SOL   130 / 146   404 / 420
+       STRB A+B      131 / 147   405 / 421
+     Laisse vide la colonne d'un effet que tu ne veux pas : le bouton reste éteint.
+     Nouveau groupe : ajoute sa ligne dans [fx] avec des numéros d'effets libres.
+     FXGINSTALL crée les effets absents en copiant les modèles (effet_modele_color = 54,
+     effet_modele_dimmer = 55) et les nomme "FX COLOR <groupe>" / "FX DIM <groupe>".
+     Les copies ont encore les projecteurs du modèle : sélectionne le groupe, ouvre
+     l'effet, Take Selection (la liste s'affiche à la fin de FXGINSTALL).
+  2. LUA "CP('FXGINSTALL')" : montre les effets (nom, ou "à créer"), puis crée :
+       - pour chaque effet sans séquence donnée, une séquence dont la cue 1 = l'effet
+         du pool : les FX COLOR sur la ligne 400 du pool, les FX DIM sur la
+         ligne 416 ; premières libres, réglages sequences_color /
+         sequences_dimmer. Nommée
+         "CP FX <groupe> COLOR / DIM", posée sur un executor libre de la page 20
+         (20.121 à 20.199 ; jamais un executor occupé), Off on Overridden coupé ;
+       - les macros 1141 à 1253, les images 9199 à 9351 (dessinées sur la console
+         avec cp_font.txt), le layout 22.
+     COLOR / DIM font  Go Sequence <n> Fade 1  et  Off Sequence <n> Fade 1 :
+     fondu à l'allumage et à l'extinction (durée : fondu_fx).
+     Relancer FXGINSTALL après un changement de [fx] : les séquences déjà créées
+     sont reprises (même nom), seules les manquantes sont créées.
+  3. Pour utiliser tes propres séquences, mets leurs numéros dans les colonnes 4 et 5
+     (ex. LED RUSH | 54 | 55 | 400 | 416) : le plugin ne les modifie pas.
+
+  Les réglages agissent sur les effets du pool : ils valent aussi pour tes
+  anciennes séquences qui utilisent ces effets. L'ancien montage (layout FX 6,
+  macros 64 / 65, séquences 105 / 106 / 110 / 111) n'est pas modifié.
+  À vérifier au premier essai : la cue 1 d'un executor créé contient bien l'effet
+  (sinon : Effect <n>, puis Store Cue 1 Sequence <n> /o, à la main), et un clic
+  sur SIN / BLOCK change bien l'effet en cours.
+
+CE QUE LE PLUGIN MODIFIE DANS TES SÉQUENCES DE COULEUR
+------------------------------------------------------
+  SETUP     cues 1-14, 101-114, 201-214, 301-314, 401-414 (remplacées)
+  PRECALC   cues 1000 à 3196
+  Clics     cues 900 et 901 (cue temporaire des dégradés / odd-even non précalculés)
+            et le temps de fade de la cue lancée (CUT / FADE)
+  Les autres cues ne sont pas touchées.
+
+SÉCURITÉ
+--------
+  Avant de supprimer ou de remplacer des images, macros, layouts, presets ou
+  séquences pastel, le plugin vérifie par leur nom que ce sont bien les siens.
+  Sinon il annule tout et affiche la liste des objets en cause.
+  S'il refuse à tort : securite = non dans les réglages (à éviter).
+
+RÉGLAGES
+--------
+  Tous les réglages sont dans  plugins/ColorPick_config.txt  (fichier texte, à côté
+  du plugin). Sans ce fichier, le plugin prend ses réglages par défaut.
+  Le plugin se met à jour sans toucher à ce fichier.
+
+  [general]   fade, delay, pastel_blanc, pastel_rgb, voie_blanche,
+              noms_au_dessus (oui / non), securite (oui / non)
+  [numeros]   macros, images, layout, layout_fx, presets_fx, preset_lowfx,
+              preset_highfx (vide = cherché par nom), executors_pastel (ex. 111-199)
+  [groupes]   une ligne par groupe, 10 au plus :
+                nom du bouton | groupe MA2 (numéro ou nom) | séquence | pastel | options
+              options : roue, rgb (pas de voie blanche), blocks=2 (grille),
+                        odd=rangees
+              ex. : LED NAPPAGE | 12 | 20.106 | 20.116 | blocks=2
+  [couleurs]  exactement 14 lignes : nom | R | G | B | blanc | RGB roue (option)
+  [fx]        rangées du layout 22 : nom | effet couleur | effet dimmer |
+              séquence couleur | séquence dimmer | blocks=0/2/4/8
+  [dimmers]   niveau = 100   (niveau stocké en cue 1, %)
+              puis une ligne par séquence :
+                nom | groupe MA2 OU projecteurs (211,216) | séquence(s) | options
+              option : niveau=80
+  [bumps]     réglages communs à tous les bumps :
+                niveau         = 100     dimmer en cue 1 (%)
+                preset_couleur = 4.129   preset couleur en cue 1 (vide = aucun)
+                cue_release    = oui     cue 2 "release" (oui / non)
+                fondu_release  = 0.6     fondu de la cue release (s)
+                trig_release   = follow  follow = enchaîne tout de suite,
+                                         go = attend un Go
+              puis une ligne par bump, avec des options qui remplacent les
+              réglages communs pour cette ligne seulement :
+                SOL EXT | 28 | 270 | niveau=80 preset=4.130 release=1.5 trig=go
+                LAT SOL | 14 | 213 | preset=non release=non
+              REFRESH BUMP affiche le détail de chaque bump avant de toucher
+              quoi que ce soit.
+
+  QUATRE FAÇONS DE MODIFIER
+  - Sur la console, avec des boutons : LUA "CP('REGLAGES')" crée le layout 23
+    "ColorPick RÉGLAGES" (macros MACROS+261 à +390). Un bouton par réglage et par
+    ligne, son nom montre la valeur actuelle (ex. "fondu_release = 0.6",
+    "B3 SOL EXT > 270"). Clic = fenêtre de saisie avec la valeur ; Entrée
+    enregistre le fichier, recharge le plugin et met le bouton à jour. Boutons
+    "+ groupe", "+ rangée FX", "+ dimmer", "+ bump" pour ajouter ; taper "-" dans
+    une ligne pour la supprimer. Colonne APPLIQUER : RELOAD, SETUP, IMAGES,
+    REMACRO, FXGINSTALL, REFRESH DIM, REFRESH BUMP, AUTO. Le Command Line
+    Feedback dit quoi relancer après chaque changement.
+  - Sur onPC (Windows), page ouverte par le plugin : LUA "CP('WEB')". La page des
+    réglages s'ouvre dans le navigateur avec les réglages actuels et la liste des
+    groupes du show. Modifier, "Enregistrer pour la console" (le fichier va dans
+    Téléchargements), puis OK dans la fenêtre ColorPick : le plugin le vérifie,
+    garde l'ancien en ColorPick_config.bak, l'enregistre, recharge et dit quoi
+    relancer. Annuler = rien ne change. Autre dossier de téléchargement :
+    SetVar $PK_DOWNLOADS = "C:/chemin". Sur console (pas de navigateur) : REGLAGES.
+  - Sur le PC, avec une page : ouvrir ColorPick_reglages.html (dans le zip) dans
+    un navigateur, "Ouvrir un fichier" > ColorPick_config.txt, modifier dans les
+    onglets (aperçu des couleurs en direct, erreurs signalées), "Télécharger",
+    copier le fichier dans plugins, puis RELOAD.
+  - Sur le PC : modifier le fichier, le recopier dans plugins, puis
+    LUA "CP('RELOAD')"  (ou recharger le show). Une erreur dans le fichier est
+    signalée au clic suivant, avec le numéro de ligne ; le plugin garde alors
+    ses réglages par défaut.
+  - Sur la console : LUA "CP('CONFIG')". Une fenêtre donne les codes, puis on
+    tape un code et on corrige la valeur proposée :
+      G1 à G10   un groupe (la ligne complète ; "-" pour le supprimer)
+      G+         ajouter un groupe
+      C1 à C14   une couleur
+      FADE, DELAY, BLANC   temps et pastel
+      NUM        numéros réservés, l'un après l'autre (Annuler pour arrêter)
+      F1 à F8    une rangée FX du layout 22      F+ : ajouter une rangée
+      D1, D2...  une séquence de dimmer          D+ : ajouter
+      B1, B2...  un bump (avec ses options)      B+ : ajouter
+                 (taper "-" à la place de la ligne pour la supprimer)
+      DIM        niveau des dimmers
+      BUMP       réglages communs des bumps, l'un après l'autre : niveau,
+                 preset couleur (vide = aucun), cue release oui / non,
+                 fondu de la release, départ follow / go
+      LISTE      affiche toutes les lignes avec leur code (G3, F2, B5...)
+      Entrée sur une saisie vide : terminer. CONFIG enregistre le fichier,
+    recharge le plugin et dit quoi relancer (FXGINSTALL, REFRESH DIM,
+    REFRESH BUMP...).
+    Sans changement, CONFIG propose de créer le fichier avec les valeurs actuelles.
+
+  APRÈS UN CHANGEMENT
+  - fade : rien, c'est immédiat
+  - delay, pastel_blanc : SETUP (et PRECALC si utilisé)
+  - nom de groupe, groupe ajouté / retiré, couleur : IMAGES (le plugin redessine
+    les boutons, il lui faut importexport/cp_font.txt), REMACRO, puis SETUP
+    (et PRECALC, FXINSTALL). Ajouter / retirer un groupe efface les looks.
+  - numéros : relancer le plugin depuis le pool pour installer aux nouveaux
+    numéros ; les anciens objets restent, à supprimer à la main.
+  Lettres disponibles pour les noms : latin avec accents, chiffres, ponctuation.
+  Les paires de PRECALC et HARMO sont des numéros de couleur (1 à 14) : si tu
+  remplaces une couleur, ses paires suivent la nouvelle.
+
+À SAVOIR
+--------
+  - Testé surtout dans une console simulée. Sur ta console ont été confirmés :
+    l'import des images, les clics, les boutons à deux couleurs. Le delay corrigé,
+    CUT / FADE, les looks, HARMO, les vérifications de sécurité, IMAGES, CONFIG,
+    RELOAD et l'option
+    "Off on Overridden" des séquences pastel (/ooo=off dans SETUP) restent à
+    vérifier en vrai.
+  - Les macros créées par cette version s'appellent "CP ..." ; celles d'une
+    version précédente sont reconnues aussi.
+  - Après un rechargement du show, le premier clic réaffiche tous les boutons.
+  - Boutons de groupe à deux couleurs : les images existent d'avance, une série
+    par groupe et avec son nom, pour toutes les couleurs (réglage "paires") :
+    odd/even pour chaque paire, dégradé A > B dans les deux sens sauf pour les
+    MAC à roue. Un clic ne fait qu'une copie d'image, aucun import.
+    Avec une liste de couleurs dans "paires" (ex. 10 couleurs : ~3 300 images),
+    les paires hors liste marchent en lumière, leur bouton montre la couleur A.
+  - Pool d'images : la grandMA2 limite le pool à 100 Mo au total. 6 054 images
+    en 48 x 48 font environ 56 Mo. Après mise à jour depuis une ancienne
+    version, lance UPDATE : il efface les images de ColorPick (1001 à 9098) et
+    réimporte tout. L'import est long (une fois).
+  - Changer la liste "paires" (ou "toutes") : CONFIG ou le fichier de réglages,
+    puis IMAGES (le plugin redessine les images sur la console, plusieurs
+    minutes, avec importexport/cp_font.txt) ou UPDATE si le pack correspond.
+  - En LOAD, ce qui est chargé mais pas encore envoyé par GO est perdu si le show
+    est rechargé.
+  - Si tu changes les projecteurs d'un groupe (ajout, retrait, ordre), lance
+    REFRESH (ou REFRESH <nom du groupe>).
