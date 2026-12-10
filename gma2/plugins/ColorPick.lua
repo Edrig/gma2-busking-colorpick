@@ -4625,16 +4625,30 @@ function CFG.WEB.json(v)
   end)
   return '"' .. s .. '"'
 end
+function CFG.WEB.dirs()
+  local dirs, seen = {}, {}
+  local function add(d)
+    if not d or d == "" or d == "nil" then return end
+    d = tostring(d):gsub('\\', '/'):gsub('/+$', '')
+    if not seen[d:lower()] then seen[d:lower()] = true; dirs[#dirs + 1] = d end
+  end
+  add(gma.show.getvar('PK_DOWNLOADS'))
+  local env = os.getenv or function() return nil end
+  local prof = env('USERPROFILE') or env('HOME')
+  if prof then add(prof .. '/Downloads') end
+  if CFG.WEB.htmlDir then add(CFG.WEB.htmlDir) end          -- dossier de la page écrite
+  local path = tostring(gma.show.getvar('PATH') or "")
+  add(path .. '/importexport')
+  -- même dossier gma2_V_x.x.x sous ProgramData (ProgramData déplacé sur un autre disque)
+  local ver = path:gsub('\\', '/'):match('/(gma2_V_[^/]+)')
+  local pd = env('ProgramData') or env('PROGRAMDATA')
+  if ver and pd then add(pd .. '/MA Lighting Technologies/grandma/' .. ver .. '/importexport') end
+  return dirs
+end
 function CFG.WEB.files(token)
-  local list, dirs = {}, {}
-  local prof = os.getenv and (os.getenv('USERPROFILE') or os.getenv('HOME'))
-  if prof then dirs[#dirs + 1] = prof .. '/Downloads' end
-  local custom = tostring(gma.show.getvar('PK_DOWNLOADS') or "")
-  if custom ~= "" and custom ~= "nil" then table.insert(dirs, 1, custom) end
-  dirs[#dirs + 1] = gma.show.getvar('PATH') .. '/importexport'
+  local list = {}
   local base = 'ColorPick_config-' .. token
-  for _, d in ipairs(dirs) do
-    d = d:gsub('\\', '/'):gsub('/+$', '')
+  for _, d in ipairs(CFG.WEB.dirs()) do
     -- le navigateur ajoute " (1)", " (2)"... si le fichier existe déjà : le plus récent gagne
     for n = 20, 1, -1 do list[#list + 1] = d .. '/' .. base .. ' (' .. n .. ').txt' end
     list[#list + 1] = d .. '/' .. base .. '.txt'
@@ -4690,6 +4704,7 @@ ACT.WEB = function()
   local html = CFG.WEB.HTML:gsub('/%*SESSION%*/null/%*FIN%*/', function() return data end)
   local path = writeFile('importexport', 'ColorPick_reglages.html', html)
   if not path then gma.gui.msgbox('ColorPick WEB', "Impossible d'écrire la page dans importexport."); return end
+  CFG.WEB.htmlDir = path:gsub('[/\\][^/\\]*$', '')
   local opened = false
   if package.config:sub(1, 1) == '\\' and os.execute and not path:find('[^%w%s%-%._/:\\]') then
     local ok, r = pcall(os.execute, 'start "" "' .. path:gsub('/', '\\') .. '"')
@@ -4705,10 +4720,25 @@ ACT.WEB = function()
       local h = io.open(p, 'r')
       if h then text = h:read('*a'); h:close(); from = p; break end
     end
+    if not text and gma.textinput then
+      -- pas trouvé : on demande où il est (dossier ou fichier), une fois par OK
+      local where = gma.textinput("ColorPick WEB : fichier introuvable. Dossier ou chemin du fichier ? (vide = chercher encore)", "")
+      where = where and CFG.trim(tostring(where)):gsub('^"(.*)"$', '%1') or ""
+      if where ~= "" then
+        where = where:gsub('\\', '/'):gsub('/+$', '')
+        local cand = where:match('%.txt$') and { where } or { where .. '/ColorPick_config-' .. token .. '.txt' }
+        for _, p in ipairs(cand) do
+          local h = io.open(p, 'r')
+          if h then text = h:read('*a'); h:close(); from = p end
+        end
+        if text and not where:match('%.txt$') then gma.show.setvar('PK_DOWNLOADS', where) end
+      end
+    end
     if not text then
-      msg = "Fichier ColorPick_config-" .. token .. ".txt pas encore trouvé (Téléchargements ou importexport).\n"
-        .. "Appuie sur « Enregistrer pour la console » dans la page, puis OK.\n"
-        .. "Autre dossier de téléchargement : SetVar $PK_DOWNLOADS = \"C:/chemin\""
+      msg = "Fichier ColorPick_config-" .. token .. ".txt pas encore trouvé. Dossiers regardés :\n- "
+        .. table.concat(CFG.WEB.dirs(), "\n- ")
+        .. "\n\nAppuie sur « Enregistrer pour la console » dans la page, puis OK.\n"
+        .. "Autre dossier : SetVar $PK_DOWNLOADS = \"D:/chemin\""
     else
       local after, e = CFG.parse(text)
       if not after then
