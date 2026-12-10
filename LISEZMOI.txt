@@ -142,6 +142,10 @@ COMMANDES  (dans la ligne de commande)
   LUA "CP('FXGLAYOUT')"   redessine seulement les images, macros et le layout 22
   LUA "CP('AUTO')"        lit le show et propose un fichier de réglages pré-rempli
   LUA "CP('REGLAGES')"    layout 23 : modifier tous les réglages avec des boutons
+                          Colonne PRESETS COULEUR : clic couleur = le preset dans le
+                          programmer ; ajuster ; SAVE PRESET (marqué *, gardé par
+                          FXINSTALL / REFRESH) ; RESTORE / RESTORE TOUT le refont
+                          d'après les réglages.
   LUA "CP('WEB')"         onPC : page des réglages dans le navigateur, rapatriée par OK
   LUA "CP('CONSOLE')"     console : copie le pack de la clé USB vers le disque interne
   LUA "CP('RESETUP')"     tout refaire de zéro (une confirmation) : IMAGES, REMACRO,

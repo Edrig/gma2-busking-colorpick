@@ -1,7 +1,7 @@
 -- ColorPick v3 : color picker "une seule ligne" pour grandMA2
--- Version 1.0.0 (fichier VERSION du dépôt, recopiée par tools/build.py)
+-- Version 1.1.0 (fichier VERSION du dépôt, recopiée par tools/build.py)
 -- https://github.com/Edrig/gma2-busking-colorpick
-CP_VERSION = "1.0.0"
+CP_VERSION = "1.1.0"
 -- Show ttz_edrig_2k26 : réutilise les séquences "Colors ..." 20.101 à 20.110
 -- créées par ColorPicker v11, sans images.
 --
@@ -1981,11 +1981,33 @@ local function fxSet(row, n)
   setv("PK_FX" .. row, n)
 end
 
+-- presets couleur retouchés au programmer (layout RÉGLAGES, SAVE PRESET) : liste dans
+-- la variable du show $PK_PMOD (",103,117,") ; FXINSTALL / REFRESH ne les écrasent plus
+CFG.PM = {}
+function CFG.PM.list()
+  local t = {}
+  for id in tostring(gma.show.getvar('PK_PMOD') or ""):gmatch("%d+") do t[tonumber(id)] = true end
+  return t
+end
+function CFG.PM.set(id, on)
+  local t = CFG.PM.list()
+  t[id] = on or nil
+  local ids = {}
+  for k in pairs(t) do ids[#ids + 1] = k end
+  table.sort(ids)
+  gma.show.setvar('PK_PMOD', #ids > 0 and ("," .. table.concat(ids, ",") .. ",") or "")
+end
+function CFG.PM.id(n, p) return FX_PRESET_BASE + n - 1 + (p and NC or 0) end
 -- crée les presets couleur (tous les groupes) en Blind : 14 saturés + 14 pastel
-local function createFXPresets()
+-- only = { [id] = true } : seulement ceux-là, même retouchés (RESTORE)
+local function createFXPresets(only)
+  local kept, mod = {}, CFG.PM.list()
   for _, p in ipairs({ false, true }) do
     for n, c in ipairs(COLORS) do
       local id = FX_PRESET_BASE + n - 1 + (p and NC or 0)
+      if (only and not only[id]) or (not only and mod[id] and gma.show.getobj.handle('Preset 4.' .. id)) then
+        if not only then kept[#kept + 1] = '4.' .. id end
+      else
       openBlind()
       GEL.ensure()
       cmd("ClearAll")
@@ -1997,7 +2019,11 @@ local function createFXPresets()
       cmd('Label Preset 4.' .. id .. ' "CP ' .. c[1] .. (p and ' pastel' or '') .. '"')
       cmd("ClearAll")
       closeBlind()
+      end
     end
+  end
+  if #kept > 0 then
+    gma.feedback("ColorPick : presets retouchés à la main gardés (" .. table.concat(kept, ", ") .. ") ; RESTORE sur le layout RÉGLAGES pour les refaire")
   end
   -- preset de couleur des bumps / strobes : créé en blanc s'il n'existe pas
   if not gma.show.getobj.handle('Preset 4.' .. FX_BUMP_PRESET) then
@@ -2006,6 +2032,7 @@ local function createFXPresets()
   end
 end
 
+CFG.PM.rebuild = function(only) createFXPresets(only) end
 createFXMacros = function()
   for n, c in ipairs(COLORS) do
     createMacro(FX1_MACROS[n], 'FX1 ' .. c[1], 'X' .. n)
@@ -4463,14 +4490,25 @@ function CFG.UI.items()
   for _, k in ipairs(CFG.KEYS) do if k[1] == "bumps" then add("bumps", "k:bumps." .. k[2], k[2] .. " = " .. U.val(k)) end end
   for i, x in ipairs(REF.bumps) do add("bumps", "b:" .. i, "B" .. i .. " " .. x.name .. " > " .. table.concat(x.seqs, " "), 100, 40, 80) end
   add("bumps", "+b", "+ bump", 20, 50, 20)
+  -- presets couleur : EDIT (dans le programmer), SAVE, RESTORE ; * = retouché à la main
+  local past = tostring(gma.show.getvar('PK_PPAST') or "") == "1"
+  local mod, cur = CFG.PM.list(), tonumber(gma.show.getvar('PK_PEDIT') or "")
+  add("presets", "q:jeu", "jeu : " .. (past and "PASTEL" or "SATURÉ"), 100, 40, 80)
+  for n, c in ipairs(COLORS) do
+    local id = CFG.PM.id(n, past)
+    add("presets", "q:" .. n, (id == cur and "> " or "") .. "4." .. id .. " " .. c[1] .. (mod[id] and " *" or ""), c[2], c[3], c[4])
+  end
+  add("presets", "q:save", "SAVE PRESET" .. (cur and (" 4." .. cur) or ""), 20, 70, 30)
+  add("presets", "q:restore", "RESTORE" .. (cur and (" 4." .. cur) or ""), 90, 50, 0)
+  add("presets", "q:restoreall", "RESTORE TOUT (*)", 90, 50, 0)
   for _, a in ipairs({ "RELOAD", "SETUP", "IMAGES", "REMACRO", "FXGINSTALL", "REFRESH DIM", "REFRESH BUMP", "AUTO", "REGLAGES" }) do
     add("actions", "a:" .. a, a, 100, 15, 15)
   end
   return it
 end
-CFG.UI.COLS = { { "general", "numeros" }, { "groupes", "dimmers" }, { "couleurs" }, { "fx" }, { "bumps" }, { "actions" } }
+CFG.UI.COLS = { { "general", "numeros" }, { "groupes", "dimmers" }, { "couleurs" }, { "fx" }, { "bumps" }, { "presets" }, { "actions" } }
 CFG.UI.TITLES = { general = "GÉNÉRAL", numeros = "NUMÉROS", groupes = "GROUPES", couleurs = "COULEURS", fx = "FX PAR GROUPE",
-  dimmers = "DIMMERS", bumps = "BUMPS", actions = "APPLIQUER" }
+  dimmers = "DIMMERS", bumps = "BUMPS", presets = "PRESETS COULEUR", actions = "APPLIQUER" }
 -- (re)crée macros et layout ; les ids des boutons sont gardés pour savoir si un simple
 -- changement de libellé suffit
 function CFG.UI.build(ask)
@@ -4552,6 +4590,7 @@ function CFG.UI.edit(id)
   if not gma.textinput then gma.gui.msgbox('ColorPick', "Pas de saisie de texte disponible sur cette console."); return end
   local function ask(title, val) local r = gma.textinput(title, val); return r and CFG.trim(tostring(r)) end
   local kind, rest = id:match("^(%+?%a):?(.*)$")
+  if kind == "q" then return CFG.UI.preset(rest) end
   if kind == "a" then
     local f = ACT[rest]
     if f then return f() end
@@ -4608,6 +4647,59 @@ function CFG.UI.edit(id)
   end)
 end
 ACT.VERSION = function() gma.gui.msgbox('ColorPick', 'ColorPick ' .. tostring(CP_VERSION) .. '\nhttps://github.com/Edrig/gma2-busking-colorpick') end
+-- presets couleur au programmer : EDIT charge le preset dans le programmer (live, on voit
+-- le résultat), on ajuste, SAVE PRESET le réenregistre et le marque « retouché » (* : gardé
+-- par FXINSTALL / REFRESH) ; RESTORE le refait d'après les couleurs des réglages.
+function CFG.UI.preset(what)
+  local sync = function() if CP_UISYNC then CP_UISYNC() else CFG.UI.sync() end end
+  local cur = tonumber(gma.show.getvar('PK_PEDIT') or "")
+  if what == "jeu" then
+    gma.show.setvar('PK_PPAST', tostring(gma.show.getvar('PK_PPAST') or "") == "1" and "0" or "1")
+    return sync()
+  end
+  local n = tonumber(what)
+  if n and COLORS[n] then
+    local id = CFG.PM.id(n, tostring(gma.show.getvar('PK_PPAST') or "") == "1")
+    if not gma.show.getobj.handle('Preset 4.' .. id) then
+      gma.gui.msgbox('ColorPick PRESETS', 'Preset 4.' .. id .. ' absent : lance FXINSTALL pour créer les presets couleur.')
+      return
+    end
+    cmd('ClearAll')
+    cmd('Edit Preset 4.' .. id)
+    gma.show.setvar('PK_PEDIT', tostring(id))
+    gma.feedback('ColorPick PRESETS : preset 4.' .. id .. ' dans le programmer. Ajuste, puis SAVE PRESET (ou ClearAll pour abandonner).')
+    return sync()
+  end
+  if what == "save" then
+    if not cur then gma.gui.msgbox('ColorPick PRESETS', "Choisis d'abord un preset (bouton couleur), ajuste-le, puis SAVE PRESET."); return end
+    if not gma.gui.confirm('ColorPick PRESETS', 'Enregistrer le programmer dans le preset 4.' .. cur .. ' (remplace son contenu) ?\n\n'
+      .. 'Il sera marqué * : FXINSTALL et REFRESH ne l\'écraseront plus (RESTORE pour revenir aux réglages).') then return end
+    cmd('Store Preset 4.' .. cur .. ' /overwrite /noconfirm')
+    cmd('ClearAll')
+    CFG.PM.set(cur, true)
+    gma.show.setvar('PK_PEDIT', "")
+    gma.feedback('ColorPick PRESETS : preset 4.' .. cur .. ' enregistré (retouché)')
+    return sync()
+  end
+  if what == "restore" or what == "restoreall" then
+    local only, list = {}, {}
+    if what == "restore" then
+      if not cur then gma.gui.msgbox('ColorPick PRESETS', "Choisis d'abord le preset (bouton couleur), puis RESTORE."); return end
+      only[cur] = true; list[1] = '4.' .. cur
+    else
+      for id in pairs(CFG.PM.list()) do only[id] = true; list[#list + 1] = '4.' .. id end
+      table.sort(list)
+      if #list == 0 then gma.gui.msgbox('ColorPick PRESETS', "Aucun preset retouché."); return end
+    end
+    if not gma.gui.confirm('ColorPick PRESETS', 'Refaire ' .. table.concat(list, ', ') .. ' d\'après les couleurs des réglages ?\n(les retouches faites au programmer sont perdues)') then return end
+    cmd('ClearAll')
+    CFG.PM.rebuild(only)
+    for id in pairs(only) do CFG.PM.set(id, false) end
+    gma.show.setvar('PK_PEDIT', "")
+    gma.feedback('ColorPick PRESETS : ' .. table.concat(list, ', ') .. ' refaits d\'après les réglages')
+    return sync()
+  end
+end
 ACT.REGLAGES = function() CFG.UI.build(true) end
 CP_UISYNC = function(old) CFG.UI.sync(old) end
 setmetatable(ACT, { __index = function(_, k)
@@ -4869,7 +4961,7 @@ footer{color:var(--soft);font-size:13px}
 
 <nav><div class="wrap" id="tabs" role="tablist"></div></nav>
 <main class="band"><div class="wrap" id="panel"></div></main>
-<footer class="band"><div class="wrap">ColorPick 1.0.0 · Les modifications restent dans ce navigateur jusqu'au prochain fichier ouvert. Rien n'est envoyé nulle part.</div></footer>
+<footer class="band"><div class="wrap">ColorPick 1.1.0 · Les modifications restent dans ce navigateur jusqu'au prochain fichier ouvert. Rien n'est envoyé nulle part.</div></footer>
 <div class="toast" id="toast" hidden></div>
 
 <script>

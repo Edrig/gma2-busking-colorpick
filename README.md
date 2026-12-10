@@ -46,6 +46,15 @@ boutons générés par le plugin, avec les réglages d'exemple.
 **Layout 23 : réglages sur la console.** Un bouton par réglage (`LUA "CP('REGLAGES')"`) ; sur la
 console, les noms des boutons commencent par « CP ».
 
+Colonne **PRESETS COULEUR** : retoucher un preset couleur au programmer.
+
+1. Choisir le jeu (SATURÉ / PASTEL), puis cliquer la couleur : `Edit Preset 4.x`, le preset
+   est chargé dans le programmer (en live).
+2. Ajuster au programmer, puis **SAVE PRESET** : le preset est réenregistré et marqué `*`.
+   FXINSTALL et REFRESH ne réécrivent plus les presets marqués `*`.
+3. **RESTORE** refait le preset choisi d'après les couleurs des réglages ;
+   **RESTORE TOUT** refait tous les presets marqués `*`.
+
 ![Layout 23](docs/screenshots/layout23-reglages.png)
 
 ## Installation
