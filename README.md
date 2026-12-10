@@ -28,7 +28,8 @@ la couleur part avec fondu et delay, sans toucher au programmer.
 
 ## Les layouts
 
-Rendus à partir des layouts et des images générés par le plugin, avec les réglages d'exemple.
+Layouts 20 et 21 : captures sur grandMA2 onPC. Layouts 22 et 23 : rendus à partir des layouts et
+des images générés par le plugin, avec les réglages d'exemple.
 
 **Layout 20 : le picker.** Groupes, modes, delay, une rangée de couleurs, pastel, LOAD / GO, looks.
 
@@ -146,7 +147,7 @@ Le détail de chaque commande est dans [LISEZMOI.txt](LISEZMOI.txt).
 | `src/page.html` | source de la page des réglages |
 | `tools/build.py` | construit `index.html`, intègre la page au plugin, recopie la version, refait le zip |
 | `VERSION` | numéro de version (semver) |
-| `docs/screenshots/` | rendus des layouts 20 à 23 |
+| `docs/screenshots/` | captures et rendus des layouts 20 à 23 |
 | `LISEZMOI.txt` | mode d'emploi détaillé |
 
 ## Développement
