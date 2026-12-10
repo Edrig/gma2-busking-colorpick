@@ -1,0 +1,31 @@
+# Publie une release quand un tag v* est poussé,
+# ou à la main : onglet Actions > Release > Run workflow (en donnant le tag).
+# Fichiers joints : pack complet (gma2/plugins + gma2/importexport) et plugin seul.
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag de la version (ex. v1.0.0)'
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paquets
+        run: |
+          mkdir -p out
+          cp dist/ColorPick_grandMA2.zip out/ColorPick_grandMA2.zip
+          zip -q -r out/ColorPick_plugin_seul.zip gma2/plugins LISEZMOI.txt
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" out/ColorPick_grandMA2.zip out/ColorPick_plugin_seul.zip \
+            --target "$GITHUB_SHA" --title "ColorPick ${TAG#v}" --notes-file .github/release-notes.md
