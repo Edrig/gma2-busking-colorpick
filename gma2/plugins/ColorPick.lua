@@ -1,4 +1,7 @@
 -- ColorPick v3 : color picker "une seule ligne" pour grandMA2
+-- Version 1.0.0 (fichier VERSION du dépôt, recopiée par tools/build.py)
+-- https://github.com/Edrig/gma2-busking-colorpick
+CP_VERSION = "1.0.0"
 -- Show ttz_edrig_2k26 : réutilise les séquences "Colors ..." 20.101 à 20.110
 -- créées par ColorPicker v11, sans images.
 --
@@ -3899,7 +3902,7 @@ ACT.DIAG = function()
     return h and ('"' .. tostring(gma.show.getobj.label(h) or "") .. '"') or "absent"
   end
   local F = gma.feedback
-  F("ColorPick DIAG ---------------- show : " .. tostring(gma.show.getvar("SHOWFILE")))
+  F("ColorPick " .. tostring(CP_VERSION) .. " DIAG ---------------- show : " .. tostring(gma.show.getvar("SHOWFILE")))
   F("réglages : " .. tostring(CFG.used or "aucun fichier trouvé") .. (CFG.copied and (" (copié depuis " .. CFG.copied .. ")") or "")
     .. " ; PATH = " .. tostring(gma.show.getvar('PATH')) .. " ; rangées FX : " .. #FXG.rows)
   F("Macro " .. (MBASE + 1) .. " " .. lab('Macro 1.' .. (MBASE + 1)) .. " -> layout principal "
@@ -4042,7 +4045,7 @@ function CFG.reload()
 end
 ACT.RELOAD = function()
   local ok, e = CFG.reload()
-  if ok then gma.feedback("ColorPick : plugin et réglages rechargés")
+  if ok then gma.feedback("ColorPick " .. tostring(CP_VERSION) .. " : plugin et réglages rechargés")
   else gma.gui.msgbox('ColorPick', "Rechargement impossible :\n" .. e .. "\n\nRéimporte le plugin dans le pool.") end
 end
 
@@ -4604,6 +4607,7 @@ function CFG.UI.edit(id)
     return fl
   end)
 end
+ACT.VERSION = function() gma.gui.msgbox('ColorPick', 'ColorPick ' .. tostring(CP_VERSION) .. '\nhttps://github.com/Edrig/gma2-busking-colorpick') end
 ACT.REGLAGES = function() CFG.UI.build(true) end
 CP_UISYNC = function(old) CFG.UI.sync(old) end
 setmetatable(ACT, { __index = function(_, k)
@@ -4866,7 +4870,7 @@ footer{color:var(--soft);font-size:13px}
 
 <nav><div class="wrap" id="tabs" role="tablist"></div></nav>
 <main class="band"><div class="wrap" id="panel"></div></main>
-<footer class="band"><div class="wrap">Les modifications restent dans ce navigateur jusqu'au prochain fichier ouvert. Rien n'est envoyé nulle part.</div></footer>
+<footer class="band"><div class="wrap">ColorPick 1.0.0 · Les modifications restent dans ce navigateur jusqu'au prochain fichier ouvert. Rien n'est envoyé nulle part.</div></footer>
 <div class="toast" id="toast" hidden></div>
 
 <script>

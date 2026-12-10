@@ -12,3 +12,5 @@ Plugin Lua ColorPick pour grandMA2 (Lua 5.3) + page web des réglages (GitHub Pa
   confirmation explicite ; seuls ses propres objets (préfixe "CP ") sont remplacés.
 - Le dossier `gma2/` a la structure du dossier gma2 (plugins/, importexport/) : copiable tel
   quel sur une clé USB.
+- Version : fichier `VERSION` (semver). La changer, puis `tools/build.py` la recopie dans le
+  plugin (`CP_VERSION`, `LUA "CP('VERSION')"`) et la page ; tag de release = `v` + VERSION.
