@@ -1,35 +1,147 @@
-# ColorPick — color picker grandMA2
+# ColorPick — color picker de busking pour grandMA2
 
-Plugin Lua pour grandMA2 (console et onPC) : groupes en toggle, une rangée de 14 couleurs,
-modes UNI / DÉGRADÉ / ODD-EVEN, color delay, pastel, looks, FX par groupe, dimmers et bumps.
+Plugin Lua pour **grandMA2** (console et onPC, testé sur 3.9.6x) qui crée un color picker
+« une seule ligne » pensé pour le busking : on choisit des groupes, une couleur, un mode, et
+la couleur part avec fondu et delay, sans toucher au programmer.
 
-**Page des réglages :** https://edrig.github.io/gma2-busking-colorpick/
-Ouvre ton `ColorPick_config.txt`, modifie (aperçu du layout en direct, erreurs signalées),
-télécharge le fichier et copie-le dans le dossier `plugins`, puis `LUA "CP('RELOAD')"`.
-Rien n'est envoyé : tout se passe dans le navigateur.
+**Page des réglages :** https://edrig.github.io/gma2-busking-colorpick/ ·
+**Téléchargement :** [dernière release](https://github.com/Edrig/gma2-busking-colorpick/releases/latest) ·
+**Mode d'emploi complet :** [LISEZMOI.txt](LISEZMOI.txt)
 
-## Contenu
+## Fonctions
 
-| Dossier / fichier | |
-|---|---|
-| `index.html` | la page des réglages (fonctionne aussi hors ligne, ouverte depuis le disque) |
-| `gma2/plugins/` | le plugin : `ColorPick.lua`, `ColorPick.xml`, réglages d'exemple `ColorPick_config.txt` |
-| `gma2/importexport/` | les images des boutons (`cp_*.xml`, ~6 000) et la police `cp_font.txt` |
-| `dist/ColorPick_grandMA2.zip` | le même pack en un seul fichier |
-| `LISEZMOI.txt` | installation et toutes les commandes |
+- **Layout 20, le picker** : jusqu'à 10 groupes en toggle (+ ALL / NONE), une rangée de
+  14 couleurs, PASTEL, LOAD / GO, looks (mémoires) et HARMO.
+  - Modes **UNI**, **DÉGRADÉ** (couleur A vers B, WINGS en miroir), **ODD / EVEN**, SWAP A/B.
+  - **Color delay** : aucun, G→D, D→G, centre→extérieur, extérieur→centre ; CUT ou FADE.
+  - **Pastel** : blanc ajouté réglable, ou mélange RGB pour les groupes sans voie blanche.
+  - Projecteurs à **roue** (MAC…) gérés à part, avec leur propre RGB.
+  - Les cues de dégradé / odd-even sont construites en **Blind** : le programmer n'est jamais touché.
+- **Layout 21, couleurs FX** : presets bas / haut des effets et couleur des bumps.
+- **Layout 22, FX par groupe** : une rangée par groupe, avec FX COLOR / FX DIM lancés par
+  séquences (fondu à l'allumage et à l'extinction), formes, blocks 0/2/4/8, wings.
+- **Dimmers et bumps** : `REFRESH DIM` et `REFRESH BUMP` réécrivent les séquences de dimmer et
+  les bumps des groupes (niveau, preset couleur, cue « release » en Follow), réglables
+  par ligne.
+- **Layout 23, réglages sur la console** : un bouton par réglage, clic = modifier.
+- Images des boutons générées par le plugin (noms des groupes, couleurs, paires A/B).
 
 ## Installation
 
-1. Télécharge le dépôt (**Code > Download ZIP**) ou le pack `dist/ColorPick_grandMA2.zip`.
-2. **onPC** : copie le contenu de `gma2/plugins/` et `gma2/importexport/` dans
-   `C:\ProgramData\MA Lighting Technologies\grandma\gma2_V_3.x.x\` (dossiers du même nom).
-   **Console** : copie le dossier `gma2` à la racine d'une clé USB, Select Drive sur la clé,
-   importe `ColorPick.xml` dans le pool Plugins, puis `LUA "CP('CONSOLE')"`.
-3. Importe `ColorPick.xml` dans le pool Plugins et lance-le (installation).
-4. Réglages : `LUA "CP('AUTO')"` pour partir du show, puis `LUA "CP('RESETUP')"`.
+Télécharge **ColorPick_grandMA2.zip** dans les
+[Releases](https://github.com/Edrig/gma2-busking-colorpick/releases/latest). Le zip contient
+l'arborescence `gma2/plugins` + `gma2/importexport`. Le même pack est aussi dans
+`dist/ColorPick_grandMA2.zip`.
 
-## Modifier les réglages
+**onPC**
+1. Copie le contenu de `gma2/plugins/` et `gma2/importexport/` dans les dossiers du même nom
+   de `C:\ProgramData\MA Lighting Technologies\grandma\gma2_V_3.x.x\`.
+   Si ProgramData est sur un autre disque, c'est ce disque qu'il faut utiliser.
+2. Importe `ColorPick.xml` dans le pool **Plugins**, puis lance-le : il installe les macros,
+   les images et le layout 20, après avoir vérifié que les emplacements sont libres.
 
-- **Cette page**, sur n'importe quel ordinateur.
-- **onPC (Windows)** : `LUA "CP('WEB')"` ouvre la même page avec les réglages du show ; « Enregistrer pour la console » puis OK dans grandMA2.
-- **Console** : `LUA "CP('REGLAGES')"` (layout de boutons) ou `LUA "CP('CONFIG')"` (saisie).
+**Console (full / light / ultra-light)**
+1. Copie le dossier `gma2` à la racine d'une clé USB.
+2. Sur la console : branche la clé, puis **Backup > Select Drive >** la clé.
+3. Importe `ColorPick.xml` dans le pool Plugins.
+4. `LUA "CP('CONSOLE')"` copie le pack sur le disque interne (seulement ce qui manque ou a changé).
+5. `ReloadPlugins`, puis lance le plugin depuis le pool.
+
+**Setup rapide sur un show**
+```
+LUA "CP('AUTO')"       lit le show (groupes, séquences DIM / BUMP, effets FX) et propose les réglages
+LUA "CP('RESETUP')"    construit tout : images, macros, cues de couleur, layouts FX
+LUA "CP('REFRESH DIM')"  /  LUA "CP('REFRESH BUMP')"
+```
+
+## Réglages
+
+Tout est dans `ColorPick_config.txt` (dossier `plugins`). Il y a quatre façons de le modifier :
+
+| Où | Comment |
+|---|---|
+| N'importe quel navigateur | [la page des réglages](https://edrig.github.io/gma2-busking-colorpick/) : ouvrir le fichier, modifier, télécharger, copier dans `plugins`, `LUA "CP('RELOAD')"` |
+| onPC (Windows) | `LUA "CP('WEB')"` : la même page s'ouvre avec les réglages et les groupes du show ; « Enregistrer pour la console », puis **OK** dans grandMA2 |
+| Console | `LUA "CP('REGLAGES')"` : layout 23, un bouton par réglage |
+| Console | `LUA "CP('CONFIG')"` : fenêtres de saisie (codes G1, C3, B2, LISTE…) |
+
+Sections du fichier :
+
+| Section | Contenu |
+|---|---|
+| `[general]` | fondu, delay, pastel, voie blanche, paires de couleurs, sécurité |
+| `[numeros]` | macros, images, layouts 20 à 23, presets, executors réservés |
+| `[groupes]` | `nom \| groupe MA2 \| séquence \| pastel \| options` (roue, rgb, blocks=2, odd=rangees), 10 au plus |
+| `[couleurs]` | exactement 14 lignes `nom \| R \| G \| B \| blanc \| RGB roue` |
+| `[fx]` | rangées du layout 22 : `nom \| effet couleur \| effet dimmer \| séq. couleur \| séq. dimmer \| blocks=…` |
+| `[dimmers]` | `niveau`, puis `nom \| groupe ou projecteurs \| séquence(s) \| niveau=…` |
+| `[bumps]` | `niveau`, `preset_couleur`, `cue_release`, `fondu_release`, `trig_release`, puis une ligne par bump avec options `niveau= preset= release= trig=` |
+
+Après une modification, le plugin indique ce qu'il faut relancer : rien, SETUP, IMAGES + REMACRO,
+FXGINSTALL, REFRESH DIM ou REFRESH BUMP.
+
+## Commandes
+
+Toutes se tapent dans la ligne de commande : `LUA "CP('NOM')"`.
+
+| Commande | Rôle |
+|---|---|
+| *(plugin lancé depuis le pool)* | installation, puis réaffichage des boutons |
+| `SETUP` · `SETUP MAC` · `SETUP 3` | cues de couleur et séquences pastel (tous les groupes ou certains) |
+| `PRECALC` | cues précalculées (dégradé, odd/even), pour qu'elles partent aussi vite qu'en UNI |
+| `REFRESH` · `REFRESH LED SOL` | après un changement de projecteurs dans un groupe |
+| `REFRESH DIM` · `REFRESH BUMP` | réécrit les séquences de dimmer / les bumps |
+| `FXINSTALL` · `FXGINSTALL` · `FXGLAYOUT` · `FXOFF` | layouts 21 et 22, réparation du 22, arrêt de tous les FX |
+| `RESETUP` · `RESETUP RAPIDE` | tout refaire (avec ou sans redessiner les images) |
+| `IMAGES` · `UPDATE` · `UPGRADE` · `RELAYOUT` · `REMACRO` · `LAYOUT` | images, macros et layouts |
+| `AUTO` · `CONFIG` · `REGLAGES` · `WEB` · `RELOAD` | réglages |
+| `CONSOLE` | console : copie le pack de la clé USB vers le disque interne |
+| `DIAG` · `POOL` · `OLD` · `TIME` · `VERSION` | diagnostic (ne modifient rien) |
+| `CLEANOLD` · `TRIM` | nettoyage : restes de l'ancien ColorPicker v11, pool d'images (après confirmation) |
+| `PRIO` · `AB` · `UNLOCK` | priorité des pastels, SWAP A/B, déblocage après une action interrompue |
+
+Le détail de chaque commande est dans [LISEZMOI.txt](LISEZMOI.txt).
+
+## Sécurité
+
+- Le plugin vérifie que ses emplacements sont libres avant d'installer. Il ne remplace que ses
+  propres objets (nommés « CP … ») et refuse de toucher à un objet qui ne lui appartient pas.
+- Rien n'est supprimé dans le show sans confirmation : presets, cues et séquences existants
+  sont conservés.
+- Les réglages sont relus et vérifiés avant d'être appliqués. L'ancien fichier est gardé en
+  `ColorPick_config.bak`.
+- Une seule action ColorPick à la fois : un bouton pressé pendant une action longue est ignoré.
+- Les actions longues (IMAGES, RESETUP, SETUP, copie CONSOLE) écrivent leur avancement dans le
+  Command Line Feedback.
+
+## Contenu du dépôt
+
+| Dossier / fichier | |
+|---|---|
+| `index.html` | la page des réglages (GitHub Pages ; fonctionne aussi hors ligne) |
+| `gma2/plugins/` | `ColorPick.lua` (avec la page intégrée pour `WEB`), `ColorPick.xml`, `ColorPick_config.txt` d'exemple |
+| `gma2/importexport/` | images des boutons (`cp_*.xml`, ~6 000) et police `cp_font.txt` |
+| `dist/ColorPick_grandMA2.zip` | pack complet en arborescence `gma2/` |
+| `src/page.html` | source de la page des réglages |
+| `tools/build.py` | construit `index.html`, intègre la page au plugin, recopie la version, refait le zip |
+| `VERSION` | numéro de version (semver) |
+| `LISEZMOI.txt` | mode d'emploi détaillé |
+
+## Développement
+
+```
+python3 tools/build.py
+```
+À lancer après toute modification de `src/page.html`, des réglages (`CFG.KEYS`) dans
+`ColorPick.lua`, de `ColorPick_config.txt` ou de `VERSION`. Le plugin vise **Lua 5.3**
+(grandMA2) : vérifier la syntaxe avant de pousser.
+
+**Publier une version** : modifier `VERSION`, lancer `tools/build.py`, pousser, puis
+**Actions > Release > Run workflow** avec le tag `v` + version (ex. `v1.0.1`). La release joint
+`ColorPick_grandMA2.zip` (complet) et `ColorPick_plugin_seul.zip` (mise à jour du plugin).
+
+## Crédits
+
+Structure XML des images et du layout inspirée de ColorPicker de Florian ANAYA.
+Le principe de la page de réglages ouverte depuis onPC (`WEB`) s'inspire de
+[The Picker Plugin](https://github.com/Locardium/the-picker-plugin) de Locardium.
