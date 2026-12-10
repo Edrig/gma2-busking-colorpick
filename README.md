@@ -139,9 +139,3 @@ python3 tools/build.py
 **Publier une version** : modifier `VERSION`, lancer `tools/build.py`, pousser, puis
 **Actions > Release > Run workflow** avec le tag `v` + version (ex. `v1.0.1`). La release joint
 `ColorPick_grandMA2.zip` (complet) et `ColorPick_plugin_seul.zip` (mise à jour du plugin).
-
-## Crédits
-
-Structure XML des images et du layout inspirée de ColorPicker de Florian ANAYA.
-Le principe de la page de réglages ouverte depuis onPC (`WEB`) s'inspire de
-[The Picker Plugin](https://github.com/Locardium/the-picker-plugin) de Locardium.
