@@ -26,6 +26,27 @@ la couleur part avec fondu et delay, sans toucher au programmer.
 - **Layout 23, réglages sur la console** : un bouton par réglage, clic = modifier.
 - Images des boutons générées par le plugin (noms des groupes, couleurs, paires A/B).
 
+## Les layouts
+
+Rendus à partir des layouts et des images générés par le plugin, avec les réglages d'exemple.
+
+**Layout 20 : le picker.** Groupes, modes, delay, une rangée de couleurs, pastel, LOAD / GO, looks.
+
+![Layout 20](docs/screenshots/layout20-picker.png)
+
+**Layout 21 : couleurs FX.** Couleurs basse et haute des effets, couleur des bumps et strobes.
+
+![Layout 21](docs/screenshots/layout21-fx.png)
+
+**Layout 22 : FX par groupe.** FX COLOR / DIM, formes, blocks, wings, TOUT OFF.
+
+![Layout 22](docs/screenshots/layout22-fx-groupes.png)
+
+**Layout 23 : réglages sur la console.** Un bouton par réglage (`LUA "CP('REGLAGES')"`) ; sur la
+console, les noms des boutons commencent par « CP ».
+
+![Layout 23](docs/screenshots/layout23-reglages.png)
+
 ## Installation
 
 Télécharge **ColorPick_grandMA2.zip** dans les
@@ -125,6 +146,7 @@ Le détail de chaque commande est dans [LISEZMOI.txt](LISEZMOI.txt).
 | `src/page.html` | source de la page des réglages |
 | `tools/build.py` | construit `index.html`, intègre la page au plugin, recopie la version, refait le zip |
 | `VERSION` | numéro de version (semver) |
+| `docs/screenshots/` | rendus des layouts 20 à 23 |
 | `LISEZMOI.txt` | mode d'emploi détaillé |
 
 ## Développement
