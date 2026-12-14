@@ -2,6 +2,14 @@ Plugin ColorPick pour grandMA2 (console et onPC) : groupes en toggle, une rangé
 
 **Page des réglages :** https://edrig.github.io/gma2-busking-colorpick/
 
+### Nouveautés 1.1.0
+
+- Layout RÉGLAGES (23) : nouvelle colonne **PRESETS COULEUR**.
+  - Clic sur une couleur : le preset est chargé dans le programmer (`Edit Preset`).
+  - **SAVE PRESET** l'enregistre et le marque `*`. FXINSTALL / REFRESH ne réécrivent plus les presets marqués `*`.
+  - **RESTORE** / **RESTORE TOUT** refont les presets d'après les réglages.
+- Mise à jour depuis 1.0.0 : `ColorPick_plugin_seul.zip` suffit. Copier `ColorPick.lua`, faire `ReloadPlugins`, puis `LUA "CP('REGLAGES')"`.
+
 ### Fichiers
 
 - **ColorPick_grandMA2.zip** : pack complet, à utiliser pour une première installation.
