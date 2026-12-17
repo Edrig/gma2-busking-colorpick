@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.1"
+local CP_VERSION = "0.4.2"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -126,7 +126,8 @@ local function cmd(c, ...)
   if select("#", ...) > 0 then c = fmt(c, ...) end
   local ok, r = pcall(Cmd, c)
   LOG.n = LOG.n + 1
-  if not ok or (r ~= nil and r ~= true and tostring(r) ~= "Ok") then
+  -- la console répond "OK" (ou "Ok") ; tout le reste est un refus
+  if not ok or (r ~= nil and r ~= true and not tostring(r):upper():find("^%s*OK")) then
     LOG.err = LOG.err + 1
     if #LOG.last < 8 then LOG.last[#LOG.last + 1] = c .. " -> " .. tostring(r) end
     if not LOG.firstApp and (c:find("Appearance") or c:find("Image")) then LOG.firstApp = c .. " -> " .. tostring(r) end
