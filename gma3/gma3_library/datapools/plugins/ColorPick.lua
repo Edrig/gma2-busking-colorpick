@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.0"
+local CP_VERSION = "0.4.1"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -129,6 +129,7 @@ local function cmd(c, ...)
   if not ok or (r ~= nil and r ~= true and tostring(r) ~= "Ok") then
     LOG.err = LOG.err + 1
     if #LOG.last < 8 then LOG.last[#LOG.last + 1] = c .. " -> " .. tostring(r) end
+    if not LOG.firstApp and (c:find("Appearance") or c:find("Image")) then LOG.firstApp = c .. " -> " .. tostring(r) end
     return false
   end
   if LOG.n % 25 == 0 then coroutine.yield(0.01) end
@@ -585,33 +586,58 @@ end
 local MASKS = { "cp_ring.png", "cp_disc.png", "cp_ring_deg.png", "cp_disc_deg.png", "cp_ring_oe.png", "cp_disc_oe.png" }
 local function imgNo(m) return N.images + m - 1 end
 
+local DIAG = {}
 local function buildImages()
+  DIAG.img = 0
   for m, f in ipairs(MASKS) do
     local no = imgNo(m)
     wipe("Image 3." .. no)
-    cmd('Import Image 3.%d /File %s /NoConfirmation', no, q(f))
-    cmd("Label Image 3.%d %s", no, q("CP " .. f:gsub("%.png$", "")))
+    if not cmd('Import Image 3.%d /File %s /NoConfirmation', no, q(f)) then
+      cmd('Import Image 3.%d /File %s', no, q(f))
+    end
+    if obj("Image 3." .. no) then
+      DIAG.img = DIAG.img + 1
+      cmd("Label Image 3.%d %s", no, q("CP " .. f:gsub("%.png$", "")))
+    else
+      warn("image non importée : " .. f .. " (absente de gma3_library/media/images ?)")
+    end
   end
 end
 
+-- crée l'apparence a (deux syntaxes essayées), renvoie true si elle existe
+local function newAppearance(a, nm)
+  wipe("Appearance " .. a)
+  if not cmd("Store Appearance %d %s /NoConfirmation", a, q(nm)) or not obj("Appearance " .. a) then
+    cmd("Store Appearance %d /NoConfirmation", a)
+  end
+  if not obj("Appearance " .. a) then return false end
+  cmd("Label Appearance %d %s", a, q(nm))
+  return true
+end
+
 local function buildAppearances()
+  DIAG.app = 0
   for ci, k in ipairs(COLKEYS) do
     local r, g, b = colRGB(k)
     for m = 1, #MASKS do
       local a = appNo(k, m)
-      wipe("Appearance " .. a)
-      cmd("Store Appearance %d %s /NoConfirmation", a, q(fmt("CP %s %d", k, m)))
-      for p, v in pairs({ BackR = r, BackG = g, BackB = b, BackAlpha = 255 }) do
-        cmd('Set Appearance %d Property "%s" %d', a, p, v)
+      if newAppearance(a, fmt("CP %s %d", k, m)) then
+        DIAG.app = DIAG.app + 1
+        for p, v in pairs({ BackR = r, BackG = g, BackB = b, BackAlpha = 255 }) do
+          cmd('Set Appearance %d Property "%s" %d', a, p, v)
+        end
+        if obj("Image 3." .. imgNo(m)) then
+          cmd("Assign Image 3.%d At Appearance %d", imgNo(m), a)
+          cmd('Set Appearance %d Property "ImageMode" "Stretch"', a)
+        end
       end
-      cmd("Assign Image 3.%d At Appearance %d", imgNo(m), a)
-      cmd('Set Appearance %d Property "ImageMode" "Stretch"', a)
     end
   end
   local t = appTitle()
-  wipe("Appearance " .. t)
-  cmd("Store Appearance %d %s /NoConfirmation", t, q("CP TITRE"))
-  for p, v in pairs({ BackR = 0, BackG = 0, BackB = 0, BackAlpha = 0 }) do cmd('Set Appearance %d Property "%s" %d', t, p, v) end
+  if newAppearance(t, "CP TITRE") then
+    DIAG.app = DIAG.app + 1
+    for p, v in pairs({ BackR = 0, BackG = 0, BackB = 0, BackAlpha = 0 }) do cmd('Set Appearance %d Property "%s" %d', t, p, v) end
+  end
 end
 
 -- cache des apparences posées (évite de repeindre ce qui n'a pas changé)
@@ -1194,10 +1220,12 @@ local function setup()
   buildImages(); buildAppearances(); buildMacros(); buildLayouts(); buildGobo()
   cookAll()
   refreshButtons()
-  local msg = fmt("SETUP terminé : %d groupe(s), %d commandes.", #GROUPS, LOG.n)
+  local msg = fmt("SETUP terminé : %d groupe(s), %d commandes.\nImages 3.%d-%d : %d / %d importées.  Apparences %d+ : %d / %d créées.",
+    #GROUPS, LOG.n, N.images, N.images + 5, DIAG.img or 0, #MASKS, N.apparences, DIAG.app or 0, #COLKEYS * #MASKS + 1)
   if LOG.err > 0 then
     msg = msg .. fmt("\n\n%d commande(s) refusée(s), par exemple :\n%s\n\n(attributs absents de certains projecteurs : sans conséquence)",
       LOG.err, table.concat(LOG.last, "\n"))
+    if LOG.firstApp then msg = msg .. "\n\nPremière commande refusée sur les apparences :\n" .. LOG.firstApp end
   end
   msg = msg .. fmt("\n\nLayouts %d \"CP PICKER\" et %d \"CP FX\".", N.layout_picker, N.layout_fx)
   if goboOn(1) or goboOn(2) or goboOn(3) then msg = msg .. fmt("\nLayout %d \"CP GOBO\".", N.layout_gobo) end
