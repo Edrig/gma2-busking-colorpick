@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.4.9, à tester
+ColorPick pour grandMA3 (2.5) - version 0.4.10, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -25,8 +25,8 @@ Principe
 - PASTEL : le RGB part vers le blanc (pastel_rgb) et la voie blanche monte
   (pastel_blanc) ; cues 21-34.
 - Presets de paires créés à la première utilisation : dégradés 4.401+, FX 4.801+.
-- Presets 4.329 "CP FX 1", 4.330 "CP FX 2", 4.331 "CP BUMP" : réécrits (copie du preset
-  couleur, pastel suivi) à chaque clic des rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX.
+- Presets 4.329 "CP FX 1", 4.330 "CP FX 2", 4.331 "CP BUMP", en Universal (valables pour
+  tout projecteur, même hors des groupes) : restockés en Preview (pastel suivi) à chaque clic des rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX.
   Le numéro reste le même : à utiliser comme valeurs basse / haute de tes phasers couleur et
   comme couleur de tes executors de bump / strobe, qui suivent en direct. Macros 4241-4286.
 - Tout ce que le plugin écrit dans le programmer se fait en Preview : rien ne sort

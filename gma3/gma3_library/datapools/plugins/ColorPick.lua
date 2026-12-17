@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.9"
+local CP_VERSION = "0.4.10"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -477,15 +477,26 @@ local function buildDimmerPresets()
   cmd("ClearAll")
 end
 
--- presets "CP FX 1", "CP FX 2", "CP BUMP" : copie du preset couleur choisi (saturé ou
--- pastel) ; Copy /Overwrite garde l'objet, donc les phasers / executors qui l'utilisent suivent
+-- presets "CP FX 1", "CP FX 2", "CP BUMP" en Universal (valables pour tout projecteur, même
+-- hors des groupes) : la couleur choisie (saturée ou pastel) est posée en Preview sur les
+-- groupes puis stockée par-dessus (/Overwrite garde l'objet : phasers / executors suivent)
 local LIVE = { "CP FX 1", "CP FX 2", "CP BUMP" }
-local function writeLive(i)
-  local id = N.presets_live + i - 1
-  local o = obj("Preset 4." .. id)
-  if o and not ours(o) then warn("Preset 4." .. id .. " appartient au show : rien écrit"); return end
-  cmd("Copy Preset 4.%d At Preset 4.%d /Overwrite /NoConfirmation", pColor(ST.lx[i] or 1, ST.pastel), id)
-  cmd("Label Preset 4.%d %s", id, q(LIVE[i]))
+local function writeLive(list, inPreview)
+  if not inPreview and not previewOn() then return end
+  for _, i in ipairs(list) do
+    local id = N.presets_live + i - 1
+    local o = obj("Preset 4." .. id)
+    if o and not ours(o) then warn("Preset 4." .. id .. " appartient au show : rien écrit")
+    else
+      local c = CONFIG.couleurs[ST.lx[i] or 1]
+      cmd("ClearAll")
+      for _, g in ipairs(GROUPS) do cmd("Group %d", g.no); setColor(g, c, ST.pastel) end
+      cmd("Store Preset 4.%d /Universal /Overwrite /NoConfirmation", id)
+      cmd("Set Preset 4.%d Property \"PresetMode\" \"Universal\"", id)
+      cmd("Label Preset 4.%d %s", id, q(LIVE[i]))
+    end
+  end
+  if inPreview then cmd("ClearAll") else previewOff() end
 end
 
 -- presets de paires créés à la demande (dégradé = MAgic A>B, FX = phaser A/B)
@@ -1287,11 +1298,11 @@ local function dynGroups()
 end
 for d = 1, 5 do ACT["D" .. d] = function() ST.delay = d; applyDelay(); commit(dynGroups()) end end
 ACT.FADE = function() ST.fade = not ST.fade end
-ACT.PASTEL = function() ST.pastel = not ST.pastel; commit(lit()); for i = 1, 3 do writeLive(i) end end
+ACT.PASTEL = function() ST.pastel = not ST.pastel; commit(lit()); writeLive({ 1, 2, 3 }) end
 for i, p in ipairs({ "X", "Y", "Z" }) do
-  for n = 1, NC do ACT[p .. n] = function() ST.lx[i] = n; writeLive(i) end end
+  for n = 1, NC do ACT[p .. n] = function() ST.lx[i] = n; writeLive({ i }) end end
 end
-ACT.XSWAP = function() ST.lx[1], ST.lx[2] = ST.lx[2], ST.lx[1]; writeLive(1); writeLive(2) end
+ACT.XSWAP = function() ST.lx[1], ST.lx[2] = ST.lx[2], ST.lx[1]; writeLive({ 1, 2 }) end
 ACT.DIRECT = function()
   ST.load = not ST.load
   if not ST.load then local t = {}; for gi in pairs(ST.pend) do t[#t + 1] = gi end; ST.pend = {}; commit(t) end
@@ -1382,7 +1393,7 @@ local function setup()
       N.seq_couleur, N.seq_dimmer, N.macros, N.macros_fxcol, N.images, N.images + 5, N.layout_picker, N.layout_fx)) then return false end
   if not previewOn() then return false end
   local steps = {
-    { "presets couleur", buildColorPresets }, { "presets FX 1 / FX 2 / BUMP", function() for i = 1, 3 do writeLive(i) end end },
+    { "presets couleur", buildColorPresets }, { "presets FX 1 / FX 2 / BUMP", function() writeLive({ 1, 2, 3 }, true) end },
     { "presets dimmer", buildDimmerPresets },
     { "séquences", buildSequences }, { "bumps", buildBumps }, { "séquences gobo / beam / focus", buildGoboSequences },
   }
