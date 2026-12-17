@@ -14,3 +14,6 @@ Plugin Lua ColorPick pour grandMA2 (Lua 5.3) + page web des réglages (GitHub Pa
   quel sur une clé USB.
 - Version : fichier `VERSION` (semver). La changer, puis `tools/build.py` la recopie dans le
   plugin (`CP_VERSION`, `LUA "CP('VERSION')"`) et la page ; tag de release = `v` + VERSION.
+- Version grandMA3 dans `gma3/` (Lua 5.4, vérifier la syntaxe avec lupa.lua54) ; numéro dans
+  `CP_VERSION` du plugin MA3, indépendant de `VERSION` (MA2). Mêmes règles : seuls les objets
+  "CP " sont remplacés, tout passage par le programmer se fait en Preview.

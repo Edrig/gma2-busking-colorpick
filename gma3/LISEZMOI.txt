@@ -1,0 +1,74 @@
+ColorPick pour grandMA3 (2.5) - version 0.1.0, à tester
+=========================================================
+
+Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
+ODD-EVEN, pastel, delay, FX par groupe, dimmers, bumps), construit sur les recipes.
+
+Principe
+--------
+- Presets couleur 4.301-314 (saturés) et 4.315-328 (pastel), un par couleur, stockés
+  pour tous les groupes.
+- Une séquence par groupe, "CP <groupe>" (3001, 3002...) : chaque cue est une recipe
+  line « groupe + preset couleur ». Cues 1-14 = couleurs, 21-34 = pastel,
+  50 = dégradé / odd-even, 60 = FX couleur.
+- Une séquence dimmer par groupe, "CP DIM <groupe>" (3101...) : cue 1 = niveau,
+  cues 11+ = FX DIM (phasers SIN, PULSE, ON-OFF, RAMP).
+- Retoucher un preset couleur, ou changer les projecteurs d'un groupe : la console
+  recuit les cues toute seule. Pour forcer : Plugin "ColorPick" "COOK".
+- DÉGRADÉ = preset MAgic A>B (étalé sur le groupe) ; ODD-EVEN = le même avec la
+  colonne MAtricks XGroup 2 sur la recipe line ; DELAY = colonnes DelayFromX/ToX.
+- Presets de paires créés à la première utilisation : dégradés 4.401+, FX 4.801+.
+- Tout ce que le plugin écrit dans le programmer se fait en Preview : rien ne sort
+  et le programmer de l'opérateur n'est pas touché.
+
+Installation
+------------
+1. Copier gma3_library/datapools/plugins/ColorPick.xml et ColorPick.lua dans
+     onPC : C:\ProgramData\MALightingTechnology\gma3_library\datapools\plugins\
+     console : sur une clé USB, gma3_library\datapools\plugins\
+2. Pool Plugins : Import, choisir ColorPick.
+3. Lancer le plugin sans argument (clic dans le pool, ou Plugin "ColorPick") :
+   la fenêtre RÉGLAGES s'ouvre.
+4. Choisir les groupes, régler, puis ENREGISTRER + SETUP.
+5. Layouts 31 "CP PICKER" et 32 "CP FX".
+
+Fenêtre RÉGLAGES
+----------------
+- GROUPES : les groupes du pool ; un clic les inclut ou les retire (16 au plus),
+  le 2e bouton choisit le type (normal, roue = pas de pastel, RGB = sans blanc),
+  le champ de droite est le nom du bouton.
+- RÉGLAGES : fondu, pastel, niveau DIM, niveau des bumps, speed master des FX.
+- COULEURS : nom et R, V, B, blanc des 14 couleurs.
+- BUMPS : 8 lignes : nom, groupe (numéro ou nom) ou liste de projecteurs
+  ("201,202,205"), couleur 1 à 14 (vide = pas de couleur).
+- NUMÉROS : les plages réservées.
+Les réglages sont gardés dans le show (variable globale ColorPickCfg) : ils
+suivent le show d'une console à l'autre. Les valeurs en haut de ColorPick.lua ne
+servent que pour un show neuf. Une valeur refusée est signalée, l'ancienne est
+gardée. Le bouton RÉGLAGES du layout PICKER rouvre la fenêtre.
+
+Boutons
+-------
+CP PICKER : groupes (toggle), TOUS, AUCUN ; 14 couleurs ; UNI, DÉGRADÉ, ODD-EVEN,
+            PASTEL, DELAY (0 / 0.5 / 1 / 2 s), OFF COULEUR, DIM, DIM OFF,
+            RÉGLAGES.
+            DÉGRADÉ / ODD-EVEN : couleur A puis couleur B.
+CP FX     : groupes ; couleurs ; FX COULEUR (couleur A puis B : phaser A/B),
+            FX SIN / PULSE / ON-OFF / RAMP (dimmer), WINGS, BLOCKS, FX OFF.
+            Vitesse des FX : speed master 1 (CONFIG.fx.speed_master).
+
+Numéros
+-------
+Tous réglables dans CONFIG.numeros. Si un objet du show est déjà à un de ces
+numéros, SETUP s'arrête et le liste : rien n'est remplacé. Seuls les objets dont
+le nom commence par "CP " sont refaits.
+
+À vérifier au premier essai (pas encore testé sur une console)
+-------------------------------------------------------------
+- Les attributs couleur (CONFIG.general.attributs / cmy) : ColorRGB_R/G/B/W et
+  ColorSub_C/M/Y. Les attributs absents d'un projecteur donnent des erreurs sans
+  conséquence dans le Command Line Feedback.
+- Projecteurs à roue (option "roue") : pas encore de correspondance roue ; ils
+  prennent les valeurs RGB/CMY s'ils les ont.
+- Le journal du plugin (System Monitor) liste les commandes refusées : envoie-le
+  s'il y en a.

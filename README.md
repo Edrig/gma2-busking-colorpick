@@ -145,6 +145,23 @@ Le détail de chaque commande est dans [LISEZMOI.txt](LISEZMOI.txt).
 - Les actions longues (IMAGES, RESETUP, SETUP, copie CONSOLE) écrivent leur avancement dans le
   Command Line Feedback.
 
+## Version grandMA3 (0.1, à tester)
+
+Dossier [`gma3/`](gma3/LISEZMOI.txt) : le même picker pour grandMA3 2.5, construit sur les
+recipes.
+
+- Une séquence par groupe. Chaque cue est une recipe line : le groupe et un preset couleur.
+- Retoucher un preset ou changer un groupe : la console recuit les cues, sans rien restocker.
+- **DÉGRADÉ** utilise un preset MAgic A>B.
+- **ODD-EVEN** utilise le même preset, avec la colonne MAtricks XGroup 2.
+- **DELAY** passe par les colonnes DelayFromX/ToX.
+- **FX** utilise des phasers sur un speed master.
+- Une fenêtre **RÉGLAGES** (lancer le plugin sans argument) choisit les groupes, les couleurs,
+  les bumps et les numéros. Les réglages sont gardés dans le show.
+
+Installation : copier `gma3/gma3_library` dans `C:\ProgramData\MALightingTechnology\` (onPC) ou à
+la racine d'une clé USB. Importer ensuite `ColorPick` dans le pool Plugins et le lancer.
+
 ## Contenu du dépôt
 
 | Dossier / fichier | |
@@ -158,6 +175,7 @@ Le détail de chaque commande est dans [LISEZMOI.txt](LISEZMOI.txt).
 | `VERSION` | numéro de version (semver) |
 | `docs/screenshots/` | captures et rendus des layouts 20 à 23 |
 | `LISEZMOI.txt` | mode d'emploi détaillé |
+| `gma3/` | version grandMA3 : `gma3_library/datapools/plugins/ColorPick.{xml,lua}` et son `LISEZMOI.txt` |
 
 ## Développement
 
