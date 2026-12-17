@@ -24,7 +24,8 @@ Principe
 Installation
 ------------
 1. Copier gma3_library/datapools/plugins/ColorPick.xml et ColorPick.lua dans
-     onPC : C:\ProgramData\MALightingTechnology\gma3_library\datapools\plugins\
+     onPC Windows : C:\ProgramData\MALightingTechnology\gma3_library\datapools\plugins\
+     onPC macOS   : ~/MALightingTechnology/gma3_library/datapools/plugins/
      console : sur une clé USB, gma3_library\datapools\plugins\
 2. Pool Plugins : Import, choisir ColorPick.
 3. Lancer le plugin sans argument (clic dans le pool, ou Plugin "ColorPick") :

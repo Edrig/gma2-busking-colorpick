@@ -159,8 +159,8 @@ recipes.
 - Une fenêtre **RÉGLAGES** (lancer le plugin sans argument) choisit les groupes, les couleurs,
   les bumps et les numéros. Les réglages sont gardés dans le show.
 
-Installation : copier `gma3/gma3_library` dans `C:\ProgramData\MALightingTechnology\` (onPC) ou à
-la racine d'une clé USB. Importer ensuite `ColorPick` dans le pool Plugins et le lancer.
+Installation : copier `gma3/gma3_library` dans `C:\ProgramData\MALightingTechnology\` (onPC Windows),
+`~/MALightingTechnology/` (onPC macOS) ou à la racine d'une clé USB. Importer ensuite `ColorPick` dans le pool Plugins et le lancer.
 
 ## Contenu du dépôt
 
