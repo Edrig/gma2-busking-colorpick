@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.6"
+local CP_VERSION = "0.4.7"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -1026,24 +1026,79 @@ local function startFx(gi)
   ST.fxc[gi] = true
 end
 
--- DÉGRADÉ / ODD EVEN : valeurs calculées projecteur par projecteur (Next) dans le
--- programmer Preview, stockées dans la cue 50 de la séquence du groupe
+-- DÉGRADÉ / ODD EVEN : valeurs calculées projecteur par projecteur dans le
+-- programmer Preview, stockées dans la cue 50 de la séquence du groupe.
+-- Pas de Next : après « Attribute ... At » le mot-clé par défaut n'est plus
+-- Fixture et Next ne passe plus au projecteur suivant. Chaque projecteur du
+-- groupe est sélectionné par son adresse, dans l'ordre de la sélection.
+local function fixtureRef(idx)
+  local ok, h = pcall(GetSubfixture, idx)
+  if not ok or not h then return nil end
+  local fid = tostring(prop(h, "FID") or "")
+  if fid:match("^%d+$") then return "Fixture " .. fid end
+  local okA, a = pcall(ToAddr, h, false, true)
+  if okA and type(a) == "string" and a ~= "" then return a end
+end
+
+-- projecteurs de la sélection : adresse et position dans la grille (x, y), les
+-- trous de la grille comptent dans la position
+local function selectionRefs()
+  local t = {}
+  local ok, idx, x, y = pcall(SelectionFirst)
+  if not ok then idx = nil end
+  while idx and #t < 1024 do
+    local r = fixtureRef(idx)
+    if r then t[#t + 1] = { ref = r, x = tonumber(x) or #t, y = tonumber(y) or 0 } end
+    local okN, nx, nxx, nxy = pcall(SelectionNext, idx)
+    if okN then idx, x, y = nx, nxx, nxy else idx = nil end
+  end
+  return t
+end
+
+-- position de 0 à 1 de chaque projecteur sur l'axe de la grille (X, sinon Y, sinon
+-- le rang) et rang de sa colonne parmi les colonnes occupées (pour ODD EVEN)
+local function gridSpread(t)
+  local function span(k)
+    local lo, hi = math.huge, -math.huge
+    for _, f in ipairs(t) do lo = math.min(lo, f[k]); hi = math.max(hi, f[k]) end
+    return lo, hi
+  end
+  local k = "x"
+  local lo, hi = span("x")
+  if hi <= lo then k = "y"; lo, hi = span("y") end
+  if hi <= lo then
+    for i, f in ipairs(t) do f.p = (i - 1) / (#t - 1); f.rank = i end
+    return
+  end
+  local cols, seen = {}, {}
+  for _, f in ipairs(t) do
+    f.p = (f[k] - lo) / (hi - lo)
+    if not seen[f[k]] then seen[f[k]] = true; cols[#cols + 1] = f[k] end
+  end
+  table.sort(cols)
+  local rank = {}
+  for i, v in ipairs(cols) do rank[v] = i end
+  for _, f in ipairs(t) do f.rank = rank[f[k]] end
+end
+
 local NODELAY = false
 local function buildDyn(gi, g, grp, past)
   if not previewOn() then return false end
   cmd("ClearAll")
   cmd("Group %d", grp.no)
-  local ok, n = pcall(SelectionCount)
-  n = ok and tonumber(n) or 0
+  local fx = selectionRefs()
+  local n = #fx
   if n < 2 then previewOff(); return false end
+  gridSpread(fx)
   local A, B = CONFIG.couleurs[g.a], CONFIG.couleurs[g.b]
   local d, dir = CONFIG.general.delay or 1, ST.delay or 1
   local wings = (g.w or 0) == 2 or dir >= 4
   for i = 1, n do
-    cmd("Next")
-    local p = (i - 1) / (n - 1)
+    cmd("ClearSelection")
+    cmd(fx[i].ref)
+    local p = fx[i].p
     local t
-    if g.m == "O" then t = (i % 2 == 1) and 0 or 1
+    if g.m == "O" then t = (fx[i].rank % 2 == 1) and 0 or 1
     else t = wings and (1 - math.abs(2 * p - 1)) or p end
     local c = { "", A[2] + (B[2] - A[2]) * t, A[3] + (B[3] - A[3]) * t, A[4] + (B[4] - A[4]) * t,
       (A[5] or 0) + ((B[5] or 0) - (A[5] or 0)) * t }
@@ -1056,7 +1111,7 @@ local function buildDyn(gi, g, grp, past)
   cmd("Group %d", grp.no)
   local s = sColor(gi)
   local okS = cmd("Store Sequence %d Cue %d /Overwrite /NoConfirmation", s, CUE_DYN)
-  cmd("Label Sequence %d Cue %d %s", s, CUE_DYN, q((g.m == "O" and "ODD EVEN " or "DÉGRADÉ ") .. A[1] .. " > " .. B[1]))
+  cmd("Label Sequence %d Cue %d %s", s, CUE_DYN, q((g.m == "O" and "ODD EVEN " or "DÉGRADÉ ") .. A[1] .. " > " .. B[1] .. (past and " pastel" or "")))
   previewOff()
   return okS
 end
