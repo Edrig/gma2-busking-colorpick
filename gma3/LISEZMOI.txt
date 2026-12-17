@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.1.0, à tester
+ColorPick pour grandMA3 (2.5) - version 0.2.0, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -48,15 +48,22 @@ suivent le show d'une console à l'autre. Les valeurs en haut de ColorPick.lua n
 servent que pour un show neuf. Une valeur refusée est signalée, l'ancienne est
 gardée. Le bouton RÉGLAGES du layout PICKER rouvre la fenêtre.
 
-Boutons
+Layouts
 -------
-CP PICKER : groupes (toggle), TOUS, AUCUN ; 14 couleurs ; UNI, DÉGRADÉ, ODD-EVEN,
-            PASTEL, DELAY (0 / 0.5 / 1 / 2 s), OFF COULEUR, DIM, DIM OFF,
-            RÉGLAGES.
+Sections titrées ; les séquences sont de vrais objets du show, avec leur retour
+d'état (cue en cours, séquence active).
+CP PICKER : GROUPES (toggle, TOUS, AUCUN)
+            COULEUR EN COURS : la séquence couleur de chaque groupe (clic = on / off)
+            DIMMERS : la séquence dimmer de chaque groupe (clic = on / off)
+            COULEURS : les 14 couleurs
+            MODE : UNI, DÉGRADÉ, ODD-EVEN, PASTEL, DELAY (0 / 0.5 / 1 / 2 s),
+                   OFF COULEUR, DIM, DIM OFF, RÉGLAGES
+            BUMPS : les séquences bump (clic = flash)
             DÉGRADÉ / ODD-EVEN : couleur A puis couleur B.
-CP FX     : groupes ; couleurs ; FX COULEUR (couleur A puis B : phaser A/B),
-            FX SIN / PULSE / ON-OFF / RAMP (dimmer), WINGS, BLOCKS, FX OFF.
-            Vitesse des FX : speed master 1 (CONFIG.fx.speed_master).
+CP FX     : GROUPES ; COULEURS ; FX : FX COULEUR (couleur A puis B : phaser A/B),
+            FX SIN / PULSE / ON-OFF / RAMP (dimmer), WINGS, BLOCKS, FX OFF ;
+            DIMMERS ET FX DIM (séquences, clic = on / off).
+            Vitesse des FX : speed master 1 (réglable dans RÉGLAGES).
 
 Numéros
 -------

@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.1.0"
+local CP_VERSION = "0.2.0"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -221,7 +221,7 @@ local CMDIDX = {}
 for i, c in ipairs(CMDS) do CMDIDX[c[1]] = i end
 local function mCmd(key) return N.macros + M_CMD + CMDIDX[key] - 1 end
 -- apparences : 1-14 couleurs, 15 off, 16 on, 17 actif
-local A_OFF, A_ON, A_ACT = NC + 1, NC + 2, NC + 3
+local A_OFF, A_ON, A_ACT, A_TITLE = NC + 1, NC + 2, NC + 3, NC + 4
 
 -------------------------------------------------------------------------------
 -- programmer : tout se fait dans l'environnement Preview (rien en sortie,
@@ -278,7 +278,8 @@ local function targets()
     if tostring(b[2]):find(",") then add("Group " .. (N.groupes_bump + i - 1)) end
   end
   for i = 1, M_CMD + #CMDS do add("Macro " .. (N.macros + i - 1)) end
-  for i = 1, A_ACT do add("Appearance " .. (N.apparences + i - 1)) end
+  for i = 1, 10 do add("Macro " .. (N.macros + 70 + i - 1)) end
+  for i = 1, A_TITLE do add("Appearance " .. (N.apparences + i - 1)) end
   add("Layout " .. N.layout_picker); add("Layout " .. N.layout_fx)
   return t
 end
@@ -478,6 +479,7 @@ local function buildAppearances()
   appearance(A_OFF, "OFF", 40, 40, 40)
   appearance(A_ON, "ON", 0, 140, 255)
   appearance(A_ACT, "ACTIF", 255, 170, 0)
+  appearance(A_TITLE, "TITRE", 15, 15, 22)
 end
 
 local function macro(no, label, arg, app)
@@ -489,51 +491,119 @@ local function macro(no, label, arg, app)
   if app then cmd("Assign Appearance %d At Macro %d", N.apparences + app - 1, no) end
 end
 
+-- titres des layouts : macros vides, sans commande
+local M_TITLE = 70
+local function mTitle(i) return N.macros + M_TITLE + i - 1 end
+local TITLES = { "GROUPES", "COULEUR EN COURS  (clic = on / off)", "DIMMERS  (clic = on / off)", "COULEURS", "MODE",
+  "BUMPS  (flash)", "GROUPES", "COULEURS", "FX", "DIMMERS ET FX DIM  (clic = on / off)" }
+
 local function buildMacros()
   for gi, g in ipairs(GROUPS) do macro(N.macros + M_GROUP + gi - 1, g.label, "G " .. gi, ST.sel[gi] and A_ON or A_OFF) end
   for n, c in ipairs(CONFIG.couleurs) do macro(N.macros + M_COLOR + n - 1, c[1], "C " .. n, n) end
   for i, c in ipairs(CMDS) do macro(N.macros + M_CMD + i - 1, c[2], c[1], A_OFF) end
+  for i, t in ipairs(TITLES) do
+    local no = mTitle(i)
+    wipe("Macro " .. no)
+    cmd("Store Macro %d /NoConfirmation", no)
+    cmd("Label Macro %d %s", no, q("CP " .. t))
+    cmd("Assign Appearance %d At Macro %d", N.apparences + A_TITLE - 1, no)
+  end
 end
 
-local SIZE, GAP = 100, 8
-local function buildLayout(no, label, rows)
+-------------------------------------------------------------------------------
+-- layouts : vrais objets (séquences des groupes, bumps) + boutons du plugin,
+-- en sections titrées. Le plan sert aussi au retour visuel (n° des éléments).
+-------------------------------------------------------------------------------
+local CELL, ROWH, TITLEH, GAP = 120, 80, 40, 8
+
+-- textes qui changent (DELAY 1s, DÉGRADÉ : Rouge > ?...)
+local function dynText(key)
+  local C = CONFIG.couleurs
+  local pend = ST.a and C[ST.a] and (" : " .. C[ST.a][1] .. " > ?") or ""
+  if key == "DELAY" then return "DELAY " .. (CONFIG.general.delays[ST.delay] or 0) .. " s"
+  elseif key == "WINGS" then return "WINGS " .. (CONFIG.fx.wings[ST.wings] or 0)
+  elseif key == "BLOCKS" then return "BLOCKS " .. (CONFIG.fx.blocks[ST.blocks] or 0)
+  elseif key == "MODE DEG" then return "DÉGRADÉ" .. (ST.mode == "DEG" and pend or "")
+  elseif key == "MODE OE" then return "ODD-EVEN" .. (ST.mode == "OE" and pend or "")
+  elseif key == "MODE FX" then return "FX COULEUR" .. (ST.mode == "FX" and pend or "")
+  end
+end
+
+local function plan(which)
+  local items, y = {}, 0
+  local cols = math.max(NC, #GROUPS + 2, #CMDS)
+  local width = cols * (CELL + GAP) - GAP
+  local function title(i)
+    items[#items + 1] = { kind = "Macro", no = mTitle(i), x = 0, y = y, w = math.min(width, 6 * (CELL + GAP) - GAP), h = TITLEH, text = TITLES[i], title = true }
+    y = y + TITLEH + GAP
+  end
+  local function row(list)
+    for c, it in ipairs(list) do it.x, it.y, it.w, it.h = (c - 1) * (CELL + GAP), y, CELL, ROWH; items[#items + 1] = it end
+    y = y + ROWH + GAP * 3
+  end
+  local function cmdItem(k) local i = CMDIDX[k]; return { kind = "Macro", no = mCmd(k), text = dynText(k) or CMDS[i][2], key = k } end
+  local toggles, seqs, dims, colors = {}, {}, {}, {}
+  for gi, g in ipairs(GROUPS) do
+    toggles[gi] = { kind = "Macro", no = N.macros + M_GROUP + gi - 1, text = g.label }
+    seqs[gi] = { kind = "Sequence", no = sColor(gi), text = g.label, action = "Toggle" }
+    dims[gi] = { kind = "Sequence", no = sDim(gi), text = g.label, action = "Toggle" }
+  end
+  toggles[#toggles + 1] = cmdItem("ALL"); toggles[#toggles + 1] = cmdItem("NONE")
+  for n, c in ipairs(CONFIG.couleurs) do colors[n] = { kind = "Macro", no = N.macros + M_COLOR + n - 1, text = c[1] } end
+  if which == "picker" then
+    title(1); row(toggles)
+    title(2); row(seqs)
+    title(3); row(dims)
+    title(4); row(colors)
+    local modes = {}
+    for _, k in ipairs({ "MODE UNI", "MODE DEG", "MODE OE", "PASTEL", "DELAY", "OFF", "DIM", "DIMOFF", "REGLAGES" }) do modes[#modes + 1] = cmdItem(k) end
+    title(5); row(modes)
+    if #CONFIG.bumps > 0 then
+      local b = {}
+      for i, e in ipairs(CONFIG.bumps) do b[i] = { kind = "Sequence", no = N.seq_bump + i - 1, text = e[1], action = "Flash" } end
+      title(6); row(b)
+    end
+  else
+    title(7); row(toggles)
+    title(8); row(colors)
+    local fx = { cmdItem("MODE FX") }
+    for i = 1, #CONFIG.fx.formes do fx[#fx + 1] = cmdItem("FORM " .. i) end
+    for _, k in ipairs({ "WINGS", "BLOCKS", "FXOFF" }) do fx[#fx + 1] = cmdItem(k) end
+    title(9); row(fx)
+    title(10); row(dims)
+  end
+  for i, it in ipairs(items) do it.e = i; it.py = y - it.y - it.h end -- Y du layout vers le haut
+  return items
+end
+
+local function layoutNo(which) return which == "picker" and N.layout_picker or N.layout_fx end
+
+local function buildLayout(which, label)
+  local no = layoutNo(which)
   wipe("Layout " .. no)
   cmd("Store Layout %d %s /NoConfirmation", no, q(label))
-  local e = 0
-  for r, row in ipairs(rows) do
-    for c, m in ipairs(row) do
-      if m then
-        e = e + 1
-        cmd("Assign Macro %d At Layout %d", m, no)
-        local ref = fmt("Layout %d.%d", no, e)
-        cmd('Set %s Property "PosX" %d', ref, (c - 1) * (SIZE + GAP))
-        cmd('Set %s Property "PosY" %d', ref, (#rows - r) * (SIZE + GAP)) -- Y vers le haut
-        cmd('Set %s Property "Width" %d', ref, SIZE)
-        cmd('Set %s Property "Height" %d', ref, SIZE)
-      end
+  for _, it in ipairs(plan(which)) do
+    cmd("Assign %s %d At Layout %d", it.kind, it.no, no)
+    local ref = fmt("Layout %d.%d", no, it.e)
+    local P = { PosX = it.x, PosY = it.py, Width = it.w, Height = it.h, CustomTextText = it.text,
+      VisibilityObjectName = "Hidden", VisibilityID = "Hidden" }
+    if it.title then
+      P.CustomTextAlignmentH = "Left"; P.CustomTextSize = "20"; P.VisibilityBorder = "Hidden"; P.VisibilityBar = "Hidden"
     end
+    if it.action then P.Action = it.action end
+    for k, v in pairs(P) do setp(ref, k, v) end
   end
 end
 
 local function buildLayouts()
-  local groups, colors = {}, {}
-  for gi = 1, #GROUPS do groups[gi] = N.macros + M_GROUP + gi - 1 end
-  groups[#groups + 1] = mCmd("ALL"); groups[#groups + 1] = mCmd("NONE")
-  for n = 1, NC do colors[n] = N.macros + M_COLOR + n - 1 end
-  local modes = {}
-  for _, k in ipairs({ "MODE UNI", "MODE DEG", "MODE OE", "PASTEL", "DELAY", "OFF", "DIM", "DIMOFF", "REGLAGES" }) do modes[#modes + 1] = mCmd(k) end
-  buildLayout(N.layout_picker, "CP PICKER", { groups, colors, modes })
-  local fx = { mCmd("MODE FX") }
-  for i = 1, #CONFIG.fx.formes do fx[#fx + 1] = mCmd("FORM " .. i) end
-  for _, k in ipairs({ "WINGS", "BLOCKS", "FXOFF" }) do fx[#fx + 1] = mCmd(k) end
-  buildLayout(N.layout_fx, "CP FX", { groups, colors, fx })
+  buildLayout("picker", "CP PICKER")
+  buildLayout("fx", "CP FX")
 end
 
 -------------------------------------------------------------------------------
--- retour visuel (apparences, noms des boutons)
+-- retour visuel (apparences, textes des éléments)
 -------------------------------------------------------------------------------
 local function paint(m, app) cmd("Assign Appearance %d At Macro %d", N.apparences + app - 1, m) end
-local function relabel(key, text) cmd("Label Macro %d %s", mCmd(key), q("CP " .. text)) end
 
 local function refreshButtons()
   for gi = 1, #GROUPS do paint(N.macros + M_GROUP + gi - 1, ST.sel[gi] and A_ON or A_OFF) end
@@ -541,14 +611,11 @@ local function refreshButtons()
     paint(mCmd(k), ST.mode == k:sub(6) and (ST.a and A_ACT or A_ON) or A_OFF)
   end
   paint(mCmd("PASTEL"), ST.pastel and A_ON or A_OFF)
-  relabel("DELAY", "DELAY " .. (CONFIG.general.delays[ST.delay] or 0) .. "s")
-  relabel("WINGS", "WINGS " .. (CONFIG.fx.wings[ST.wings] or 0))
-  relabel("BLOCKS", "BLOCKS " .. (CONFIG.fx.blocks[ST.blocks] or 0))
-  local C = CONFIG.couleurs
-  local pend = ST.a and C[ST.a] and (" : " .. C[ST.a][1] .. " > ?") or ""
-  relabel("MODE DEG", "DÉGRADÉ" .. (ST.mode == "DEG" and pend or ""))
-  relabel("MODE OE", "ODD-EVEN" .. (ST.mode == "OE" and pend or ""))
-  relabel("MODE FX", "FX COULEUR" .. (ST.mode == "FX" and pend or ""))
+  for _, which in ipairs({ "picker", "fx" }) do
+    for _, it in ipairs(plan(which)) do
+      if it.key and dynText(it.key) then setp(fmt("Layout %d.%d", layoutNo(which), it.e), "CustomTextText", it.text) end
+    end
+  end
 end
 
 -------------------------------------------------------------------------------
@@ -757,7 +824,7 @@ local NUMKEYS = {
   { "presets_couleur", "presets couleur (pool 4, 28)" }, { "presets_degrade", "presets dégradé (pool 4, 392)" },
   { "presets_fx", "presets FX couleur (pool 4, 392)" }, { "presets_dimmer", "presets dimmer (pool 1)" },
   { "seq_couleur", "séquences couleur" }, { "seq_dimmer", "séquences dimmer" }, { "seq_bump", "séquences bump" },
-  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (60)" }, { "apparences", "apparences (17)" },
+  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (80)" }, { "apparences", "apparences (18)" },
   { "layout_picker", "layout PICKER" }, { "layout_fx", "layout FX" },
 }
 local GENKEYS = {
