@@ -145,7 +145,7 @@ Le détail de chaque commande est dans [LISEZMOI.txt](LISEZMOI.txt).
 - Les actions longues (IMAGES, RESETUP, SETUP, copie CONSOLE) écrivent leur avancement dans le
   Command Line Feedback.
 
-## Version grandMA3 (0.3, à tester)
+## Version grandMA3 (0.4, à tester)
 
 Dossier [`gma3/`](gma3/LISEZMOI.txt) : le même picker pour grandMA3 2.5, construit sur les
 recipes.
@@ -159,13 +159,13 @@ recipes.
 - Une fenêtre **RÉGLAGES** (lancer le plugin sans argument) choisit les groupes, les couleurs,
   les bumps et les numéros. Les réglages sont gardés dans le show.
 
-- Les layouts sont organisés en sections titrées. Les séquences y sont posées comme de vrais objets du show,
-  avec le retour d'état de la console. Aperçu calculé :
-  [docs/screenshots/gma3-layouts-apercu.png](docs/screenshots/gma3-layouts-apercu.png).
-
-- Layout **CP GOBO**, comme le StartShow : sections GOBO, BEAM (iris, prisme) et FOCUS / ZOOM.
-  Une rangée par groupe, un bouton par preset du show, une rangée TOUS. Aperçu calculé :
-  [docs/screenshots/gma3-layout-gobo-apercu.png](docs/screenshots/gma3-layout-gobo-apercu.png).
+- Les layouts reprennent l'implantation et le style du layout 20 grandMA2 : étiquettes à gauche et
+  boutons ronds (anneau / disque).
+  - **CP PICKER** : groupes, modes, A / B, SWAP, WINGS, delay, FADE, couleurs, PASTEL, LOAD / GO,
+    looks, HARMO.
+  - **CP FX** : FX par groupe.
+  - **CP GOBO** : GOBO, BEAM et FOCUS / ZOOM, une rangée par groupe, avec les presets du show.
+- Aperçu calculé : [docs/screenshots/gma3-layouts-apercu.png](docs/screenshots/gma3-layouts-apercu.png).
 
 Installation : copier `gma3/gma3_library` dans `C:\ProgramData\MALightingTechnology\` (onPC Windows),
 `~/MALightingTechnology/` (onPC macOS) ou à la racine d'une clé USB. Importer ensuite `ColorPick` dans le pool Plugins et le lancer.
@@ -183,7 +183,8 @@ Installation : copier `gma3/gma3_library` dans `C:\ProgramData\MALightingTechnol
 | `VERSION` | numéro de version (semver) |
 | `docs/screenshots/` | captures et rendus des layouts 20 à 23 |
 | `LISEZMOI.txt` | mode d'emploi détaillé |
-| `gma3/` | version grandMA3 : `gma3_library/datapools/plugins/ColorPick.{xml,lua}` et son `LISEZMOI.txt` |
+| `gma3/` | version grandMA3 : `gma3_library/datapools/plugins/ColorPick.{xml,lua}`, masques `gma3_library/media/images/cp_*.png`, `LISEZMOI.txt` |
+| `tools/gen_ma3_masks.py` | génère les masques des boutons ronds MA3 |
 
 ## Développement
 

@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.3.0, à tester
+ColorPick pour grandMA3 (2.5) - version 0.4.0, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -23,10 +23,11 @@ Principe
 
 Installation
 ------------
-1. Copier gma3_library/datapools/plugins/ColorPick.xml et ColorPick.lua dans
-     onPC Windows : C:\ProgramData\MALightingTechnology\gma3_library\datapools\plugins\
-     onPC macOS   : ~/MALightingTechnology/gma3_library/datapools/plugins/
-     console : sur une clé USB, gma3_library\datapools\plugins\
+1. Copier le dossier gma3_library (plugins/ColorPick.xml, ColorPick.lua et
+   media/images/cp_*.png) dans le dossier gma3_library de :
+     onPC Windows : C:\ProgramData\MALightingTechnology\
+     onPC macOS   : ~/MALightingTechnology/
+     console      : la racine d'une clé USB
 2. Pool Plugins : Import, choisir ColorPick.
 3. Lancer le plugin sans argument (clic dans le pool, ou Plugin "ColorPick") :
    la fenêtre RÉGLAGES s'ouvre.
@@ -50,28 +51,41 @@ gardée. Le bouton RÉGLAGES du layout PICKER rouvre la fenêtre.
 
 Layouts
 -------
-Sections titrées ; les séquences sont de vrais objets du show, avec leur retour
-d'état (cue en cours, séquence active).
-CP PICKER : GROUPES (toggle, TOUS, AUCUN)
-            COULEUR EN COURS : la séquence couleur de chaque groupe (clic = on / off)
-            DIMMERS : la séquence dimmer de chaque groupe (clic = on / off)
-            COULEURS : les 14 couleurs
-            MODE : UNI, DÉGRADÉ, ODD-EVEN, PASTEL, DELAY (0 / 0.5 / 1 / 2 s),
-                   OFF COULEUR, DIM, DIM OFF, RÉGLAGES
-            BUMPS : les séquences bump (clic = flash)
-            DÉGRADÉ / ODD-EVEN : couleur A puis couleur B.
-CP FX     : GROUPES ; COULEURS ; FX : FX COULEUR (couleur A puis B : phaser A/B),
-            FX SIN / PULSE / ON-OFF / RAMP (dimmer), WINGS, BLOCKS, FX OFF ;
-            DIMMERS ET FX DIM (séquences, clic = on / off).
-            Vitesse des FX : speed master 1 (réglable dans RÉGLAGES).
-CP GOBO   : comme le StartShow : une section GOBO, une BEAM (iris, prisme), une
-            FOCUS / ZOOM ; une rangée par groupe, un bouton par preset du show,
-            la rangée TOUS en bas ; le 1er bouton de chaque rangée = off.
-            Chaque groupe a une séquence par fonction ("CP GOBO <groupe>"...,
-            3301+, 3321+, 3341+) : gobo, beam et focus ne s'écrasent pas.
-            Réglages : dans RÉGLAGES, bouton "gobo" sur chaque groupe concerné,
-            et les n° des presets des pools 3 (Gobo), 5 (Beam), 6 (Focus),
-            ex. "1-10, 15" (19 par section au plus).
+Même implantation et même style que le layout 20 grandMA2 : étiquettes à gauche,
+boutons ronds (anneau = pas actif, disque = actif). Les boutons ronds sont des
+masques (media/images/cp_*.png, importés en Images 3.301-306) ; la couleur vient
+de l'apparence.
+
+CP PICKER (31)
+  GROUPES   clic = sélectionne / désélectionne ; le bouton prend la couleur du
+            groupe sur scène (disque = sélectionné, dégradé ou rayures selon le
+            mode). ALL / NONE.
+  MODE      UNI, DÉGRADÉ (A vers B), ODD EVEN (A / B un sur deux).
+            A / B : la couleur que le prochain clic va régler.
+            SWAP A/B : échange A et B (sans sélection : tous les groupes à 2 couleurs).
+            WINGS 0 / 2 : dégradé simple ou en miroir.
+  DELAY     AUCUN, G > D, D > G, C > EXT, EXT > C (vague de "delay" s ; les deux
+            derniers passent la recipe line en wings 2). FADE / CUT.
+  COULEUR   14 couleurs ; PASTEL ; DIRECT / LOAD : en LOAD les clics préparent,
+            GO envoie tout d'un coup.
+  LOOKS     L1 à L8 : STORE puis Lx enregistre l'état (couleurs A/B, mode, wings de
+            chaque groupe, pastel, delay) ; Lx seul le rappelle. HARMO : paire au
+            hasard (voisines en DÉGRADÉ, complémentaires en ODD EVEN, une sur deux
+            en UNI).
+  SCÈNE     OFF (couleur des groupes sélectionnés), DIM, DIM OFF, RÉGLAGES.
+
+CP FX (32)
+  GROUPES ; COULEUR (A, B et les 14 couleurs) ; FX : FX COULEUR (phaser A/B du
+  groupe), SIN, PULSE, ON-OFF, RAMP (dimmer), WINGS, BLOCKS, FX OFF ; SCÈNE : DIM,
+  DIM OFF, PASTEL. Vitesse des FX : speed master 1 (réglable dans RÉGLAGES).
+
+CP GOBO (33)
+  Une section GOBO, BEAM (iris, prisme), FOCUS / ZOOM ; une rangée par groupe
+  (nom à gauche) et la rangée TOUS ; OFF puis un bouton par preset du show.
+  Chaque groupe a une séquence par fonction ("CP GOBO <groupe>"... 3301+, 3321+,
+  3341+) : gobo, beam et focus ne s'écrasent pas.
+  Réglages : dans RÉGLAGES, bouton "gobo" sur chaque groupe concerné, et les n°
+  des presets des pools 3 (Gobo), 5 (Beam), 6 (Focus), ex. "1-10, 15".
 
 Numéros
 -------
