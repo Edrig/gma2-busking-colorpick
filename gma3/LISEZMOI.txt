@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.4.7, à tester
+ColorPick pour grandMA3 (2.5) - version 0.4.8, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -20,7 +20,8 @@ Principe
   la séquence du groupe ; WINGS 2 = dégradé en miroir. Le dégradé suit la grille de
   sélection du groupe (axe X, ou Y si le groupe est vertical), trous compris ;
   ODD EVEN alterne A / B d'une colonne occupée de la grille à la suivante. DELAY = colonnes DelayFromX/ToX des recipes
-  (et At Delay par projecteur en dégradé).
+  (en dégradé / odd-even : « At Delay x Thru y » sur le groupe, étalé sur la grille ;
+  changer de delay recalcule les cues 50).
 - PASTEL : le RGB part vers le blanc (pastel_rgb) et la voie blanche monte
   (pastel_blanc) ; cues 21-34.
 - Presets de paires créés à la première utilisation : dégradés 4.401+, FX 4.801+.

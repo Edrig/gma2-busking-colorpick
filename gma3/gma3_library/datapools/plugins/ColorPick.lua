@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.7"
+local CP_VERSION = "0.4.8"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -1008,9 +1008,6 @@ local function go(s, c)
   if ST.fade then cmd("Goto Sequence %d Cue %d", s, c) else cmd("Goto Sequence %d Cue %d Fade 0", s, c) end
 end
 
--- wings de la recipe line dégradé : celles du groupe, ou 2 pour les delays C > EXT / EXT > C
-local function wingsFor(g) return (ST.delay >= 4) and 2 or (g.w or 0) end
-
 local function startFx(gi)
   local g, grp = gstate(gi), GROUPS[gi]
   if not g.a then return end
@@ -1081,7 +1078,6 @@ local function gridSpread(t)
   for _, f in ipairs(t) do f.rank = rank[f[k]] end
 end
 
-local NODELAY = false
 local function buildDyn(gi, g, grp, past)
   if not previewOn() then return false end
   cmd("ClearAll")
@@ -1103,12 +1099,22 @@ local function buildDyn(gi, g, grp, past)
     local c = { "", A[2] + (B[2] - A[2]) * t, A[3] + (B[3] - A[3]) * t, A[4] + (B[4] - A[4]) * t,
       (A[5] or 0) + ((B[5] or 0) - (A[5] or 0)) * t }
     setColor(grp, c, past)
-    if dir > 1 and not NODELAY then
-      local x = ({ 0, d * p, d * (1 - p), d * math.abs(2 * p - 1), d * (1 - math.abs(2 * p - 1)) })[dir]
-      if not cmd("At Delay %g", x) then NODELAY = true; log("At Delay refusé : pas de vague de delay en dégradé") end
-    end
   end
   cmd("Group %d", grp.no)
+  -- vague de delay : la console l'étale sur la grille du groupe (trous compris).
+  -- Un « At Delay » nu ne vise que le dernier attribut nommé (W, absent de
+  -- certains projecteurs) : le delay est donné attribut par attribut.
+  local spread = ({ nil, "0 Thru %g", "%g Thru 0", "%g Thru 0 Thru %g", "0 Thru %g Thru 0" })[dir]
+  if spread then
+    local AT, CM = CONFIG.general.attributs, CONFIG.general.cmy or {}
+    local attrs = { AT.r, AT.g, AT.b, not grp.rgb and AT.w or nil, CM.c, CM.m, CM.y }
+    for i = 1, 7 do
+      local a = attrs[i]
+      if a and not NOATTR[tostring(a) .. "@" .. tostring(grp.no)] then
+        cmd("Attribute %s At Delay " .. fmt(spread, d, d), q(a))
+      end
+    end
+  end
   local s = sColor(gi)
   local okS = cmd("Store Sequence %d Cue %d /Overwrite /NoConfirmation", s, CUE_DYN)
   cmd("Label Sequence %d Cue %d %s", s, CUE_DYN, q((g.m == "O" and "ODD EVEN " or "DÉGRADÉ ") .. A[1] .. " > " .. B[1] .. (past and " pastel" or "")))
@@ -1156,9 +1162,6 @@ local function applyDelay()
         for n = 1, NC do for k, v in pairs(cols) do setp(lineRef(s, cueColor(n, p == 1)), k, v) end end
       end
     end
-    setp(lineRef(s, CUE_DYN), "DelayFromX", cols.DelayFromX)
-    setp(lineRef(s, CUE_DYN), "DelayToX", cols.DelayToX)
-    setp(lineRef(s, CUE_DYN), "XWings", wingsFor(gstate(gi)))
   end
 end
 
@@ -1239,7 +1242,17 @@ ACT.WINGS = function()
   end
   commit(t)
 end
-for d = 1, 5 do ACT["D" .. d] = function() ST.delay = d; applyDelay() end end
+-- delay : colonnes des cues couleur ; les cues 50 (DÉGRADÉ / ODD EVEN, valeurs par
+-- projecteur) sont recalculées avec le nouveau delay
+local function dynGroups()
+  local t = {}
+  for _, gi in ipairs(lit()) do
+    local g = gstate(gi)
+    if (g.m or "U") ~= "U" and g.b and g.b ~= g.a and not GROUPS[gi].roue and not ST.fxc[gi] then t[#t + 1] = gi end
+  end
+  return t
+end
+for d = 1, 5 do ACT["D" .. d] = function() ST.delay = d; applyDelay(); commit(dynGroups()) end end
 ACT.FADE = function() ST.fade = not ST.fade end
 ACT.PASTEL = function() ST.pastel = not ST.pastel; commit(lit()) end
 ACT.DIRECT = function()
