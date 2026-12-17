@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.8"
+local CP_VERSION = "0.4.9"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -92,6 +92,7 @@ local CONFIG = {
   -- numéros réservés (plages libres dans le show)
   numeros = {
     presets_couleur = 301,   -- pool 4 : 301-314 saturés, 315-328 pastel
+    presets_live    = 329,   -- pool 4 : 329 "CP FX 1", 330 "CP FX 2", 331 "CP BUMP" (réécrits à chaque clic)
     presets_degrade = 401,   -- pool 4 : 401-792, un par paire (créés à la demande)
     presets_fx      = 801,   -- pool 4 : 801-1192, phasers couleur (créés à la demande)
     presets_dimmer  = 301,   -- pool 1 : 301 = niveau, 302+ = formes FX DIM
@@ -107,6 +108,7 @@ local CONFIG = {
     seq_gobo        = 3301,  -- gobo 3301+, beam 3321+, focus 3341+ (une par groupe)
     macros_gobo     = 3101,  -- boutons du layout GOBO (3101-4240)
     layout_gobo     = 33,
+    macros_fxcol    = 4241,  -- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX (4241-4286)
   },
 }
 
@@ -166,7 +168,7 @@ local ST = {}
 local function loadState()
   local s = GetVar(GlobalVars(), "ColorPick") or ""
   ST = { sel = {}, g = {}, fxd = {}, fxc = {}, gb = {}, pend = {}, ab = "A", mode = "U", w = 0, pastel = false, fade = true,
-    load = false, store = false, delay = 1, wings = 1, blocks = 1 }
+    load = false, store = false, delay = 1, wings = 1, blocks = 1, lx = { 1, 1, 1 } }
   for k, v in tostring(s):gmatch("(%w+)=([^;]*)") do
     if k == "sel" or k == "fxc" or k == "pend" then for g in v:gmatch("%d+") do ST[k][tonumber(g)] = true end
     elseif k == "fxd" then for g, c in v:gmatch("(%d+):(%d+)") do ST.fxd[tonumber(g)] = tonumber(c) end
@@ -177,6 +179,7 @@ local function loadState()
     elseif k == "gb" then for f, r, c in v:gmatch("(%d+):(%d+):(%d+)") do ST.gb[f .. ":" .. r] = tonumber(c) end
     elseif k == "pastel" or k == "fade" or k == "load" or k == "store" then ST[k] = v == "1"
     elseif k == "ab" then ST.ab = v == "B" and "B" or "A"
+    elseif k == "lx" then local i = 0; for c in v:gmatch("%d+") do i = i + 1; ST.lx[i] = tonumber(c) end
     elseif k == "mode" then ST.mode = (v == "D" or v == "O") and v or "U"
     else ST[k] = tonumber(v) or ST[k] end
   end
@@ -188,9 +191,10 @@ local function saveState()
   for gi, c in pairs(ST.fxd) do fxd[#fxd + 1] = gi .. ":" .. c end
   for k, c in pairs(ST.gb) do gb[#gb + 1] = k .. ":" .. c end
   local b = function(x) return x and "1" or "0" end
-  SetVar(GlobalVars(), "ColorPick", fmt("mode=%s;w=%d;sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s",
+  SetVar(GlobalVars(), "ColorPick", fmt("mode=%s;w=%d;sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s;lx=%d:%d:%d",
     ST.mode, ST.w or 0, set(ST.sel), table.concat(g, ","), set(ST.fxc), table.concat(fxd, ","), table.concat(gb, ","), set(ST.pend), ST.ab,
-    b(ST.pastel), b(ST.fade), b(ST.load), b(ST.store), ST.delay, ST.wings, ST.blocks, tostring(ST.focus or ""), tostring(ST.look or "")))
+    b(ST.pastel), b(ST.fade), b(ST.load), b(ST.store), ST.delay, ST.wings, ST.blocks, tostring(ST.focus or ""), tostring(ST.look or ""),
+    ST.lx[1] or 1, ST.lx[2] or 1, ST.lx[3] or 1))
 end
 
 -------------------------------------------------------------------------------
@@ -243,7 +247,15 @@ for _, k in ipairs({ "STORE", "HARMO", "OFF", "DIM", "DIMOFF", "REGLAGES", "FXC"
 for i = 1, 6 do addKey("F" .. i) end
 for _, k in ipairs({ "FXW", "FXB", "FXOFF" }) do addKey(k) end
 for _, k in ipairs({ "T_GROUPES", "T_MODE", "T_DELAY", "T_COULEUR", "T_LOOKS", "T_OUTILS", "T_FX", "T_GOBO", "T_BEAM", "T_FOCUS" }) do addKey(k) end
-local function mk(k) return N.macros + KIDX[k] - 1 end
+-- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX : macros à part (macros_fxcol)
+local XIDX, NX = {}, 0
+local function addXKey(k) KEYS[#KEYS + 1] = k; NX = NX + 1; XIDX[k] = NX end
+for _, p in ipairs({ "X", "Y", "Z" }) do for i = 1, NC do addXKey(p .. i) end end
+for _, k in ipairs({ "XSWAP", "T_FX1", "T_FX2", "T_BUMP" }) do addXKey(k) end
+local function mk(k)
+  if XIDX[k] then return N.macros_fxcol + XIDX[k] - 1 end
+  return N.macros + KIDX[k] - 1
+end
 
 -- apparences : une par (couleur, masque) ; couleurs = les 14 + couleurs des boutons
 local UIC = {
@@ -390,7 +402,8 @@ local function targets()
     add("Sequence " .. (N.seq_bump + i - 1))
     if tostring(b[2]):find(",") then add("Group " .. (N.groupes_bump + i - 1)) end
   end
-  for i = 1, #KEYS do add("Macro " .. (N.macros + i - 1)) end
+  for _, k in ipairs(KEYS) do add("Macro " .. mk(k)) end
+  for i = 0, 2 do add("Preset 4." .. (N.presets_live + i)) end
   for i = 0, #COLKEYS * 6 do add("Appearance " .. (N.apparences + i)) end
   for i = 0, 6 * (#COLKEYS + 1) - 1 do add("Image 3." .. (N.images + i)) end
   add("Layout " .. N.layout_picker); add("Layout " .. N.layout_fx)
@@ -462,6 +475,17 @@ local function buildDimmerPresets()
     cmd("Label Preset 1.%d %s", id, q("CP " .. f[1]))
   end
   cmd("ClearAll")
+end
+
+-- presets "CP FX 1", "CP FX 2", "CP BUMP" : copie du preset couleur choisi (saturé ou
+-- pastel) ; Copy /Overwrite garde l'objet, donc les phasers / executors qui l'utilisent suivent
+local LIVE = { "CP FX 1", "CP FX 2", "CP BUMP" }
+local function writeLive(i)
+  local id = N.presets_live + i - 1
+  local o = obj("Preset 4." .. id)
+  if o and not ours(o) then warn("Preset 4." .. id .. " appartient au show : rien écrit"); return end
+  cmd("Copy Preset 4.%d At Preset 4.%d /Overwrite /NoConfirmation", pColor(ST.lx[i] or 1, ST.pastel), id)
+  cmd("Label Preset 4.%d %s", id, q(LIVE[i]))
 end
 
 -- presets de paires créés à la demande (dégradé = MAgic A>B, FX = phaser A/B)
@@ -753,8 +777,10 @@ local function keyApp(k)
   if l then return appNo("purple", LOOKS[l] and (ST.look == l and 6 or 2) or 1) end
   local fi = tonumber(k:match("^F(%d+)$") or "")
   if fi then return ring("green", f ~= nil and ST.fxd[f] == fi) end
+  local xp, xn = k:match("^([XYZ])(%d+)$")
+  if xp then return ring("c" .. xn, ST.lx[({ X = 1, Y = 2, Z = 3 })[xp]] == tonumber(xn)) end
   if k:sub(1, 2) == "T_" then return appTitle() end
-  if k == "ALL" or k == "NONE" or k == "SWAP" then return ring("grey", true) end
+  if k == "ALL" or k == "NONE" or k == "SWAP" or k == "XSWAP" then return ring("grey", true) end
   if k == "UNI" or k == "DEG" or k == "OE" then
     local m = ({ UNI = "U", DEG = "D", OE = "O" })[k]
     return ring("cyan", ST.mode == m)
@@ -780,7 +806,8 @@ local LABELS = {
   PASTEL = "PASTEL", GO = "GO", STORE = "STORE", HARMO = "HARMO", OFF = "OFF", DIM = "DIM",
   DIMOFF = "DIM\nOFF", REGLAGES = "RÉGLA-\nGES", FXC = "FX\nCOULEUR", FXOFF = "FX\nOFF",
   T_GROUPES = "GROUPES", T_MODE = "MODE", T_DELAY = "DELAY", T_COULEUR = "COULEUR", T_LOOKS = "LOOKS",
-  T_OUTILS = "SCÈNE", T_FX = "FX", T_GOBO = "GOBO", T_BEAM = "BEAM", T_FOCUS = "FOCUS / ZOOM",
+  T_OUTILS = "SCÈNE", T_FX = "FX", T_FX1 = "COULEUR 1", T_FX2 = "COULEUR 2", T_BUMP = "BUMP / STRB",
+  XSWAP = "SWAP\n1/2", T_GOBO = "GOBO", T_BEAM = "BEAM", T_FOCUS = "FOCUS / ZOOM",
 }
 local function label(k)
   local t = keyText(k)
@@ -788,7 +815,7 @@ local function label(k)
   if LABELS[k] then return LABELS[k] end
   local gi = tonumber(k:match("^G(%d+)$") or "")
   if gi then return GROUPS[gi] and GROUPS[gi].label or k end
-  local n = tonumber(k:match("^C(%d+)$") or "")
+  local n = tonumber(k:match("^C(%d+)$") or k:match("^[XYZ](%d+)$") or "")
   if n then return CONFIG.couleurs[n][1] end
   local d = tonumber(k:match("^D(%d+)$") or "")
   if d then return DIRS[d] end
@@ -840,10 +867,16 @@ local function layoutRows(which)
     local fx = { "FXC", false }
     for i = 1, #CONFIG.fx.formes do fx[#fx + 1] = "F" .. i end
     for _, k in ipairs({ false, "FXW", "FXB", false, "FXOFF" }) do fx[#fx + 1] = k end
+    local x1, x2, x3 = {}, {}, {}
+    for n = 1, NC do x1[n] = "X" .. n; x2[n] = "Y" .. n; x3[n] = "Z" .. n end
+    x1[#x1 + 1] = false; x1[#x1 + 1] = "XSWAP"
     return {
       { "T_GROUPES", groups },
       { "T_COULEUR", c },
       { "T_FX", fx },
+      { "T_FX1", x1 },
+      { "T_FX2", x2 },
+      { "T_BUMP", x3 },
       { "T_OUTILS", { "DIM", "DIMOFF", false, "PASTEL" } },
     }
   end
@@ -1254,7 +1287,11 @@ local function dynGroups()
 end
 for d = 1, 5 do ACT["D" .. d] = function() ST.delay = d; applyDelay(); commit(dynGroups()) end end
 ACT.FADE = function() ST.fade = not ST.fade end
-ACT.PASTEL = function() ST.pastel = not ST.pastel; commit(lit()) end
+ACT.PASTEL = function() ST.pastel = not ST.pastel; commit(lit()); for i = 1, 3 do writeLive(i) end end
+for i, p in ipairs({ "X", "Y", "Z" }) do
+  for n = 1, NC do ACT[p .. n] = function() ST.lx[i] = n; writeLive(i) end end
+end
+ACT.XSWAP = function() ST.lx[1], ST.lx[2] = ST.lx[2], ST.lx[1]; writeLive(1); writeLive(2) end
 ACT.DIRECT = function()
   ST.load = not ST.load
   if not ST.load then local t = {}; for gi in pairs(ST.pend) do t[#t + 1] = gi end; ST.pend = {}; commit(t) end
@@ -1340,12 +1377,13 @@ local function setup()
     return false
   end
   if not Confirm("ColorPick " .. CP_VERSION,
-    fmt("Créer / refaire les objets ColorPick pour %d groupe(s) ?\n\nPresets 4.%d-%d et 1.%d-%d, séquences %d+, %d+, macros %d+, images 3.%d-%d, layouts %d et %d.\nSeuls les objets \"CP ...\" sont remplacés.",
-      #GROUPS, pColor(1, false), pColor(NC, true), N.presets_dimmer, N.presets_dimmer + #CONFIG.fx.formes,
-      N.seq_couleur, N.seq_dimmer, N.macros, N.images, N.images + 5, N.layout_picker, N.layout_fx)) then return false end
+    fmt("Créer / refaire les objets ColorPick pour %d groupe(s) ?\n\nPresets 4.%d-%d et 1.%d-%d, séquences %d+, %d+, macros %d+ et %d+, images 3.%d-%d, layouts %d et %d.\nSeuls les objets \"CP ...\" sont remplacés.",
+      #GROUPS, pColor(1, false), N.presets_live + 2, N.presets_dimmer, N.presets_dimmer + #CONFIG.fx.formes,
+      N.seq_couleur, N.seq_dimmer, N.macros, N.macros_fxcol, N.images, N.images + 5, N.layout_picker, N.layout_fx)) then return false end
   if not previewOn() then return false end
   local steps = {
-    { "presets couleur", buildColorPresets }, { "presets dimmer", buildDimmerPresets },
+    { "presets couleur", buildColorPresets }, { "presets FX 1 / FX 2 / BUMP", function() for i = 1, 3 do writeLive(i) end end },
+    { "presets dimmer", buildDimmerPresets },
     { "séquences", buildSequences }, { "bumps", buildBumps }, { "séquences gobo / beam / focus", buildGoboSequences },
   }
   for _, s in ipairs(steps) do log(s[1] .. "…"); s[2]() end
@@ -1426,6 +1464,7 @@ local NUMKEYS = {
   { "layout_picker", "layout PICKER" }, { "layout_fx", "layout FX" },
   { "seq_gobo", "séquences gobo / beam / focus (60)" }, { "macros_gobo", "macros du layout GOBO (1140)" },
   { "layout_gobo", "layout GOBO" },
+  { "presets_live", "presets FX 1 / FX 2 / BUMP (pool 4, 3)" }, { "macros_fxcol", "macros COULEUR 1 / 2 / BUMP (46)" },
 }
 local GENKEYS = {
   { "general", "fade", "fondu des couleurs (s)" }, { "general", "delay", "vague de delay (s)" }, { "general", "pastel_blanc", "pastel : % de blanc" },
