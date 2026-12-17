@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.5"
+local CP_VERSION = "0.4.6"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -313,22 +313,21 @@ local function setColor(g, c, past)
   local A, C = CONFIG.general.attributs, CONFIG.general.cmy
   local r, gg, b, w = c[2], c[3], c[4], c[5] or 0
   if past and not g.roue then
-    if g.rgb then
-      local k = CONFIG.general.pastel_rgb
-      r, gg, b = r + (100 - r) * k, gg + (100 - gg) * k, b + (100 - b) * k
-    else
-      w = math.max(w, CONFIG.general.pastel_blanc)
-    end
+    -- pastel : le RGB part vers le blanc (tous les projecteurs), plus la voie blanche
+    local k = CONFIG.general.pastel_rgb
+    r, gg, b = r + (100 - r) * k, gg + (100 - gg) * k, b + (100 - b) * k
+    if not g.rgb then w = math.max(w, CONFIG.general.pastel_blanc) end
   end
-  -- un attribut absent du show (« Object not found ») n'est plus envoyé ensuite
+  -- un attribut absent des projecteurs du groupe (« Object not found ») n'est plus envoyé
   local function at(attr, v)
-    if not attr or NOATTR[attr] then return end
+    local key = tostring(attr) .. "@" .. tostring(g.no)
+    if not attr or NOATTR[key] then return end
     local before, nl = LOG.err, #LOG.last
     if not cmd('Attribute %s At %g', q(attr), v) then
-      NOATTR[attr] = true
+      NOATTR[key] = true
       LOG.err = before
       for i = #LOG.last, nl + 1, -1 do LOG.last[i] = nil end
-      log("attribut " .. attr .. " absent du show : ignoré")
+      log("attribut " .. attr .. " absent du groupe " .. tostring(g.label) .. " : ignoré")
     end
   end
   at(A.r, r); at(A.g, gg); at(A.b, b)
@@ -1027,6 +1026,41 @@ local function startFx(gi)
   ST.fxc[gi] = true
 end
 
+-- DÉGRADÉ / ODD EVEN : valeurs calculées projecteur par projecteur (Next) dans le
+-- programmer Preview, stockées dans la cue 50 de la séquence du groupe
+local NODELAY = false
+local function buildDyn(gi, g, grp, past)
+  if not previewOn() then return false end
+  cmd("ClearAll")
+  cmd("Group %d", grp.no)
+  local ok, n = pcall(SelectionCount)
+  n = ok and tonumber(n) or 0
+  if n < 2 then previewOff(); return false end
+  local A, B = CONFIG.couleurs[g.a], CONFIG.couleurs[g.b]
+  local d, dir = CONFIG.general.delay or 1, ST.delay or 1
+  local wings = (g.w or 0) == 2 or dir >= 4
+  for i = 1, n do
+    cmd("Next")
+    local p = (i - 1) / (n - 1)
+    local t
+    if g.m == "O" then t = (i % 2 == 1) and 0 or 1
+    else t = wings and (1 - math.abs(2 * p - 1)) or p end
+    local c = { "", A[2] + (B[2] - A[2]) * t, A[3] + (B[3] - A[3]) * t, A[4] + (B[4] - A[4]) * t,
+      (A[5] or 0) + ((B[5] or 0) - (A[5] or 0)) * t }
+    setColor(grp, c, past)
+    if dir > 1 and not NODELAY then
+      local x = ({ 0, d * p, d * (1 - p), d * math.abs(2 * p - 1), d * (1 - math.abs(2 * p - 1)) })[dir]
+      if not cmd("At Delay %g", x) then NODELAY = true; log("At Delay refusé : pas de vague de delay en dégradé") end
+    end
+  end
+  cmd("Group %d", grp.no)
+  local s = sColor(gi)
+  local okS = cmd("Store Sequence %d Cue %d /Overwrite /NoConfirmation", s, CUE_DYN)
+  cmd("Label Sequence %d Cue %d %s", s, CUE_DYN, q((g.m == "O" and "ODD EVEN " or "DÉGRADÉ ") .. A[1] .. " > " .. B[1]))
+  previewOff()
+  return okS
+end
+
 local function applyGroup(gi)
   local g, grp = gstate(gi), GROUPS[gi]
   if not g.a then return end
@@ -1037,13 +1071,12 @@ local function applyGroup(gi)
     go(s, cueColor(g.a, past))
     return
   end
-  local id = ensurePair("DEG", grp, g.a, g.b, past)
-  if not id then return end
-  cmd("Assign Preset 4.%d At %s", id, lineRef(s, CUE_DYN))
-  setp(lineRef(s, CUE_DYN), "XGroup", g.m == "O" and 2 or 0)
-  setp(lineRef(s, CUE_DYN), "XWings", wingsFor(g))
-  cookSeq(s)
-  go(s, CUE_DYN)
+  if buildDyn(gi, g, grp, past) then
+    go(s, CUE_DYN)
+  else
+    log("dégradé impossible sur " .. grp.label .. " (moins de 2 projecteurs ?) : couleur A")
+    go(s, cueColor(g.a, past))
+  end
 end
 
 local function commit(list)

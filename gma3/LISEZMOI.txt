@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.4.5, à tester
+ColorPick pour grandMA3 (2.5) - version 0.4.6, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -15,8 +15,12 @@ Principe
   cues 11+ = FX DIM (phasers SIN, PULSE, ON-OFF, RAMP).
 - Retoucher un preset couleur, ou changer les projecteurs d'un groupe : la console
   recuit les cues toute seule. Pour forcer : Plugin "ColorPick" "COOK".
-- DÉGRADÉ = preset MAgic A>B (étalé sur le groupe) ; ODD-EVEN = le même avec la
-  colonne MAtricks XGroup 2 sur la recipe line ; DELAY = colonnes DelayFromX/ToX.
+- DÉGRADÉ / ODD EVEN : le plugin calcule la couleur de chaque projecteur du groupe
+  (Next, dans le programmer Preview) et la stocke dans la cue 50 de la séquence du
+  groupe ; WINGS 2 = dégradé en miroir. DELAY = colonnes DelayFromX/ToX des recipes
+  (et At Delay par projecteur en dégradé).
+- PASTEL : le RGB part vers le blanc (pastel_rgb) et la voie blanche monte
+  (pastel_blanc) ; cues 21-34.
 - Presets de paires créés à la première utilisation : dégradés 4.401+, FX 4.801+.
 - Tout ce que le plugin écrit dans le programmer se fait en Preview : rien ne sort
   et le programmer de l'opérateur n'est pas touché.
