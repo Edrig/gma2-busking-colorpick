@@ -145,7 +145,7 @@ Le détail de chaque commande est dans [LISEZMOI.txt](LISEZMOI.txt).
 - Les actions longues (IMAGES, RESETUP, SETUP, copie CONSOLE) écrivent leur avancement dans le
   Command Line Feedback.
 
-## Version grandMA3 (0.2, à tester)
+## Version grandMA3 (0.3, à tester)
 
 Dossier [`gma3/`](gma3/LISEZMOI.txt) : le même picker pour grandMA3 2.5, construit sur les
 recipes.
@@ -162,6 +162,10 @@ recipes.
 - Les layouts sont organisés en sections titrées. Les séquences y sont posées comme de vrais objets du show,
   avec le retour d'état de la console. Aperçu calculé :
   [docs/screenshots/gma3-layouts-apercu.png](docs/screenshots/gma3-layouts-apercu.png).
+
+- Layout **CP GOBO**, comme le StartShow : sections GOBO, BEAM (iris, prisme) et FOCUS / ZOOM.
+  Une rangée par groupe, un bouton par preset du show, une rangée TOUS. Aperçu calculé :
+  [docs/screenshots/gma3-layout-gobo-apercu.png](docs/screenshots/gma3-layout-gobo-apercu.png).
 
 Installation : copier `gma3/gma3_library` dans `C:\ProgramData\MALightingTechnology\` (onPC Windows),
 `~/MALightingTechnology/` (onPC macOS) ou à la racine d'une clé USB. Importer ensuite `ColorPick` dans le pool Plugins et le lancer.

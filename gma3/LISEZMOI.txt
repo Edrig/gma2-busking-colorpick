@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.2.0, à tester
+ColorPick pour grandMA3 (2.5) - version 0.3.0, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -64,6 +64,14 @@ CP FX     : GROUPES ; COULEURS ; FX : FX COULEUR (couleur A puis B : phaser A/B)
             FX SIN / PULSE / ON-OFF / RAMP (dimmer), WINGS, BLOCKS, FX OFF ;
             DIMMERS ET FX DIM (séquences, clic = on / off).
             Vitesse des FX : speed master 1 (réglable dans RÉGLAGES).
+CP GOBO   : comme le StartShow : une section GOBO, une BEAM (iris, prisme), une
+            FOCUS / ZOOM ; une rangée par groupe, un bouton par preset du show,
+            la rangée TOUS en bas ; le 1er bouton de chaque rangée = off.
+            Chaque groupe a une séquence par fonction ("CP GOBO <groupe>"...,
+            3301+, 3321+, 3341+) : gobo, beam et focus ne s'écrasent pas.
+            Réglages : dans RÉGLAGES, bouton "gobo" sur chaque groupe concerné,
+            et les n° des presets des pools 3 (Gobo), 5 (Beam), 6 (Focus),
+            ex. "1-10, 15" (19 par section au plus).
 
 Numéros
 -------

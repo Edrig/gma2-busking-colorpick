@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.2.0"
+local CP_VERSION = "0.3.0"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -82,6 +82,13 @@ local CONFIG = {
   },
   bump_niveau = 100,
 
+  -- picker GOBO / BEAM / FOCUS (layout CP GOBO, comme le StartShow : une rangée par
+  -- groupe, un bouton par preset du show, une rangée TOUS)
+  gobo = {
+    groupes = {},                                   -- { bouton, groupe }
+    presets = { gobo = "", beam = "", focus = "" }, -- n° des presets des pools 3, 5 et 6 (ex. "1-10, 15")
+  },
+
   -- numéros réservés (plages libres dans le show)
   numeros = {
     presets_couleur = 301,   -- pool 4 : 301-314 saturés, 315-328 pastel
@@ -96,6 +103,9 @@ local CONFIG = {
     apparences      = 3001,
     layout_picker   = 31,
     layout_fx       = 32,
+    seq_gobo        = 3301,  -- gobo 3301+, beam 3321+, focus 3341+ (une par groupe)
+    macros_gobo     = 3101,  -- boutons du layout GOBO (3101-4240)
+    layout_gobo     = 33,
   },
 }
 
@@ -150,10 +160,11 @@ local function q(s) return '"' .. tostring(s):gsub('"', "'") .. '"' end
 local ST = {}
 local function loadState()
   local s = GetVar(GlobalVars(), "ColorPick") or ""
-  ST = { sel = {}, fxd = {}, mode = "UNI", pastel = false, delay = 1, wings = 1, blocks = 1, last = {} }
+  ST = { sel = {}, fxd = {}, gb = {}, mode = "UNI", pastel = false, delay = 1, wings = 1, blocks = 1, last = {} }
   for k, v in tostring(s):gmatch("(%w+)=([^;]*)") do
     if k == "sel" or k == "fxd" then for g in v:gmatch("%d+") do ST[k][tonumber(g)] = true end
     elseif k == "last" then for g, c in v:gmatch("(%d+):(%d+)") do ST.last[tonumber(g)] = tonumber(c) end
+    elseif k == "gb" then for f, r, c in v:gmatch("(%d+):(%d+):(%d+)") do ST.gb[f .. ":" .. r] = tonumber(c) end
     elseif k == "pastel" then ST.pastel = v == "1"
     elseif k == "mode" then ST.mode = v
     elseif k == "a" then ST.a = tonumber(v)
@@ -166,8 +177,10 @@ local function saveState()
   for g in pairs(ST.fxd) do fxd[#fxd + 1] = g end
   table.sort(sel); table.sort(fxd)
   for g, c in pairs(ST.last) do last[#last + 1] = g .. ":" .. c end
-  SetVar(GlobalVars(), "ColorPick", fmt("sel=%s;fxd=%s;mode=%s;pastel=%s;delay=%d;wings=%d;blocks=%d;a=%s;last=%s",
-    table.concat(sel, ","), table.concat(fxd, ","), ST.mode, ST.pastel and "1" or "0", ST.delay, ST.wings, ST.blocks,
+  local gb = {}
+  for k, c in pairs(ST.gb) do gb[#gb + 1] = k .. ":" .. c end
+  SetVar(GlobalVars(), "ColorPick", fmt("gb=%s;sel=%s;fxd=%s;mode=%s;pastel=%s;delay=%d;wings=%d;blocks=%d;a=%s;last=%s",
+    table.concat(gb, ","), table.concat(sel, ","), table.concat(fxd, ","), ST.mode, ST.pastel and "1" or "0", ST.delay, ST.wings, ST.blocks,
     ST.a and tostring(ST.a) or "", table.concat(last, ",")))
 end
 
@@ -266,6 +279,47 @@ end
 -------------------------------------------------------------------------------
 -- vérification des numéros réservés
 -------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+-- picker GOBO / BEAM / FOCUS : presets du show, une séquence par groupe et par fonction
+-------------------------------------------------------------------------------
+local FN = {
+  { key = "gobo",  pool = 3, title = "GOBO",                 off = 0,  fade = 0 },
+  { key = "beam",  pool = 5, title = "BEAM  (iris, prisme)", off = 20 },
+  { key = "focus", pool = 6, title = "FOCUS / ZOOM",         off = 40 },
+}
+local MAXP = 19
+local GB = { groups = {}, presets = {} }
+
+local function parseList(txt)
+  local out, seen = {}, {}
+  for a, b in tostring(txt or ""):gmatch("(%d+)%s*%-?%s*(%d*)") do
+    local lo, hi = tonumber(a), tonumber(b ~= "" and b or a)
+    for n = lo, math.min(hi, lo + 200) do
+      if not seen[n] and #out < MAXP then seen[n] = true; out[#out + 1] = n end
+    end
+  end
+  return out
+end
+
+local function resolveGobo()
+  GB = { groups = {}, presets = {} }
+  for _, e in ipairs(CONFIG.gobo.groupes) do
+    local g = obj(type(e[2]) == "number" and ("Group " .. e[2]) or ("Group " .. q(e[2])))
+    if g and #GB.groups < 16 then GB.groups[#GB.groups + 1] = { label = e[1] or name(g), no = g.no } end
+  end
+  for f, fn in ipairs(FN) do
+    GB.presets[f] = {}
+    for _, n in ipairs(parseList(CONFIG.gobo.presets[fn.key])) do
+      local o = obj(fmt("Preset %d.%d", fn.pool, n))
+      if o then GB.presets[f][#GB.presets[f] + 1] = { no = n, name = name(o) or tostring(n) } end
+    end
+  end
+end
+
+local function sGobo(f, r) return N.seq_gobo + FN[f].off + r - 1 end
+local function mGobo(f, r, c) return N.macros_gobo + (f - 1) * 400 + r * 20 + c end
+local function goboOn(f) return #GB.groups > 0 and #(GB.presets[f] or {}) > 0 end
+
 local function targets()
   local t = {}
   local function add(ref) t[#t + 1] = ref end
@@ -278,9 +332,18 @@ local function targets()
     if tostring(b[2]):find(",") then add("Group " .. (N.groupes_bump + i - 1)) end
   end
   for i = 1, M_CMD + #CMDS do add("Macro " .. (N.macros + i - 1)) end
-  for i = 1, 10 do add("Macro " .. (N.macros + 70 + i - 1)) end
+  for i = 1, 13 do add("Macro " .. (N.macros + 70 + i - 1)) end
   for i = 1, A_TITLE do add("Appearance " .. (N.apparences + i - 1)) end
   add("Layout " .. N.layout_picker); add("Layout " .. N.layout_fx)
+  for f in ipairs(FN) do
+    if goboOn(f) then
+      for r = 0, #GB.groups do
+        if r > 0 then add("Sequence " .. sGobo(f, r)) end
+        for c = 0, #GB.presets[f] do add("Macro " .. mGobo(f, r, c)) end
+      end
+    end
+  end
+  if goboOn(1) or goboOn(2) or goboOn(3) then add("Layout " .. N.layout_gobo) end
   return t
 end
 
@@ -482,6 +545,8 @@ local function buildAppearances()
   appearance(A_TITLE, "TITRE", 15, 15, 22)
 end
 
+local function paint(m, app) cmd("Assign Appearance %d At Macro %d", N.apparences + app - 1, m) end
+
 local function macro(no, label, arg, app)
   wipe("Macro " .. no)
   cmd("Store Macro %d /NoConfirmation", no)
@@ -495,7 +560,8 @@ end
 local M_TITLE = 70
 local function mTitle(i) return N.macros + M_TITLE + i - 1 end
 local TITLES = { "GROUPES", "COULEUR EN COURS  (clic = on / off)", "DIMMERS  (clic = on / off)", "COULEURS", "MODE",
-  "BUMPS  (flash)", "GROUPES", "COULEURS", "FX", "DIMMERS ET FX DIM  (clic = on / off)" }
+  "BUMPS  (flash)", "GROUPES", "COULEURS", "FX", "DIMMERS ET FX DIM  (clic = on / off)",
+  "GOBO  (1er bouton = off)", "BEAM : IRIS, PRISME  (1er bouton = off)", "FOCUS / ZOOM  (1er bouton = off)" }
 
 local function buildMacros()
   for gi, g in ipairs(GROUPS) do macro(N.macros + M_GROUP + gi - 1, g.label, "G " .. gi, ST.sel[gi] and A_ON or A_OFF) end
@@ -600,11 +666,93 @@ local function buildLayouts()
   buildLayout("fx", "CP FX")
 end
 
+local function buildGoboSequences()
+  for f, fn in ipairs(FN) do
+    if goboOn(f) then
+      for r, g in ipairs(GB.groups) do
+        local s = sGobo(f, r)
+        newSequence(s)
+        for c, p in ipairs(GB.presets[f]) do
+          recipeCue(s, c, p.name, { { group = g.no, preset = fmt("%d.%d", fn.pool, p.no) } }, fn.fade or CONFIG.general.fade)
+        end
+        nameSequence(s, "CP " .. fn.key:upper() .. " " .. g.label)
+      end
+    end
+  end
+end
+
+local function buildGobo()
+  if not (goboOn(1) or goboOn(2) or goboOn(3)) then return end
+  for f, fn in ipairs(FN) do
+    if goboOn(f) then
+      for r = 0, #GB.groups do
+        local lb = r == 0 and "TOUS" or GB.groups[r].label
+        local cur = ST.gb[f .. ":" .. r]
+        for c = 0, #GB.presets[f] do
+          local txt = c == 0 and (lb .. " OFF") or (lb .. " " .. GB.presets[f][c].name)
+          macro(mGobo(f, r, c), txt, fmt("GB %d %d %d", f, r, c), cur == c and c > 0 and A_ON or A_OFF)
+        end
+      end
+    end
+  end
+  -- layout : une section par fonction, une rangée par groupe, la rangée TOUS en bas
+  local no = N.layout_gobo
+  wipe("Layout " .. no)
+  cmd("Store Layout %d %s /NoConfirmation", no, q("CP GOBO"))
+  local items, y = {}, 0
+  local cols = 1
+  for f in ipairs(FN) do if goboOn(f) then cols = math.max(cols, #GB.presets[f] + 1) end end
+  for f, fn in ipairs(FN) do
+    if goboOn(f) then
+      items[#items + 1] = { no = mTitle(10 + f), x = 0, y = y, w = math.min(cols, 6) * (CELL + GAP) - GAP, h = TITLEH, text = TITLES[10 + f], title = true }
+      y = y + TITLEH + GAP
+      local rows = {}
+      for r = 1, #GB.groups do rows[#rows + 1] = r end
+      rows[#rows + 1] = 0
+      for _, r in ipairs(rows) do
+        for c = 0, #GB.presets[f] do
+          local lb = r == 0 and "TOUS" or GB.groups[r].label
+          items[#items + 1] = { no = mGobo(f, r, c), x = c * (CELL + GAP), y = y, w = CELL, h = ROWH,
+            text = c == 0 and (lb .. "  OFF") or GB.presets[f][c].name }
+        end
+        y = y + ROWH + GAP
+      end
+      y = y + GAP * 3
+    end
+  end
+  for e, it in ipairs(items) do
+    cmd("Assign Macro %d At Layout %d", it.no, no)
+    local ref = fmt("Layout %d.%d", no, e)
+    local P = { PosX = it.x, PosY = y - it.y - it.h, Width = it.w, Height = it.h, CustomTextText = it.text,
+      VisibilityObjectName = "Hidden", VisibilityID = "Hidden" }
+    if it.title then
+      P.CustomTextAlignmentH = "Left"; P.CustomTextSize = "20"; P.VisibilityBorder = "Hidden"; P.VisibilityBar = "Hidden"
+    end
+    for k, v in pairs(P) do setp(ref, k, v) end
+  end
+end
+
+-- clic dans la grille : rangée r (0 = TOUS), colonne c (0 = off)
+local function goboPick(f, r, c)
+  if not goboOn(f) or r > #GB.groups or c > #GB.presets[f] then return end
+  local rows = {}
+  if r == 0 then for i = 0, #GB.groups do rows[#rows + 1] = i end else rows = { r } end
+  for _, i in ipairs(rows) do
+    if i > 0 then
+      if c == 0 then cmd("Off Sequence %d", sGobo(f, i)) else cmd("Goto Sequence %d Cue %d", sGobo(f, i), c) end
+    end
+    local key = f .. ":" .. i
+    local old = ST.gb[key]
+    if old and old > 0 and old ~= c then paint(mGobo(f, i, old), A_OFF) end
+    if c > 0 and old ~= c then paint(mGobo(f, i, c), A_ON) end
+    ST.gb[key] = c > 0 and c or nil
+  end
+  if r > 0 and ST.gb[f .. ":0"] then paint(mGobo(f, 0, ST.gb[f .. ":0"]), A_OFF); ST.gb[f .. ":0"] = nil end
+end
+
 -------------------------------------------------------------------------------
 -- retour visuel (apparences, textes des éléments)
 -------------------------------------------------------------------------------
-local function paint(m, app) cmd("Assign Appearance %d At Macro %d", N.apparences + app - 1, m) end
-
 local function refreshButtons()
   for gi = 1, #GROUPS do paint(N.macros + M_GROUP + gi - 1, ST.sel[gi] and A_ON or A_OFF) end
   for _, k in ipairs({ "MODE UNI", "MODE DEG", "MODE OE", "MODE FX" }) do
@@ -732,6 +880,7 @@ end
 local function cookAll()
   for gi = 1, #GROUPS do cookSeq(sColor(gi)); cookSeq(sDim(gi)) end
   for i = 1, #CONFIG.bumps do cookSeq(N.seq_bump + i - 1) end
+  for f in ipairs(FN) do if goboOn(f) then for r = 1, #GB.groups do cookSeq(sGobo(f, r)) end end end
 end
 
 local function setup()
@@ -752,7 +901,7 @@ local function setup()
   if not previewOn() then return false end
   local steps = {
     { "presets couleur", buildColorPresets }, { "presets dimmer", buildDimmerPresets },
-    { "séquences", buildSequences }, { "bumps", buildBumps },
+    { "séquences", buildSequences }, { "bumps", buildBumps }, { "séquences gobo / beam / focus", buildGoboSequences },
   }
   for _, s in ipairs(steps) do log(s[1] .. "…"); s[2]() end
   previewOff()
@@ -765,7 +914,7 @@ local function setup()
     end
   end
   log("apparences, macros, layouts…")
-  buildAppearances(); buildMacros(); buildLayouts()
+  buildAppearances(); buildMacros(); buildLayouts(); buildGobo()
   cookAll()
   refreshButtons()
   local msg = fmt("SETUP terminé : %d groupe(s), %d commandes.", #GROUPS, LOG.n)
@@ -774,6 +923,7 @@ local function setup()
       LOG.err, table.concat(LOG.last, "\n"))
   end
   msg = msg .. fmt("\n\nLayouts %d \"CP PICKER\" et %d \"CP FX\".", N.layout_picker, N.layout_fx)
+  if goboOn(1) or goboOn(2) or goboOn(3) then msg = msg .. fmt("\nLayout %d \"CP GOBO\".", N.layout_gobo) end
   MessageBox({ title = "ColorPick", message = msg, commands = { { value = 1, name = "OK" } } })
   return true
 end
@@ -793,7 +943,7 @@ local function ser(v)
   else return tostring(v) end
 end
 
-local SAVED = { "groupes", "couleurs", "bumps", "bump_niveau" }
+local SAVED = { "groupes", "couleurs", "bumps", "bump_niveau", "gobo" }
 local function replace(dst, src) for k in pairs(dst) do dst[k] = nil end; for k, v in pairs(src) do dst[k] = v end end
 
 local function loadCfg()
@@ -826,6 +976,8 @@ local NUMKEYS = {
   { "seq_couleur", "séquences couleur" }, { "seq_dimmer", "séquences dimmer" }, { "seq_bump", "séquences bump" },
   { "groupes_bump", "groupes des bumps" }, { "macros", "macros (80)" }, { "apparences", "apparences (18)" },
   { "layout_picker", "layout PICKER" }, { "layout_fx", "layout FX" },
+  { "seq_gobo", "séquences gobo / beam / focus (60)" }, { "macros_gobo", "macros du layout GOBO (1140)" },
+  { "layout_gobo", "layout GOBO" },
 }
 local GENKEYS = {
   { "general", "fade", "fondu des couleurs (s)" }, { "general", "pastel_blanc", "pastel : % de blanc" },
@@ -844,12 +996,14 @@ local function reglages()
 
   -- état de la fenêtre : groupes du pool, valeurs des champs
   local pool = {}
-  local inc = {}
+  local inc, ginc = {}, {}
   for _, e in ipairs(CONFIG.groupes) do inc[tostring(e[2])] = { label = e[1], opt = e[3] or "" } end
+  for _, e in ipairs(CONFIG.gobo.groupes) do ginc[tostring(e[2])] = e[1] end
   for _, g in ipairs(DataPool().Groups:Children()) do
     if not ours(g) then
       local i = inc[tostring(g.no)] or inc[tostring(name(g))]
-      pool[#pool + 1] = { no = g.no, name = name(g), on = i ~= nil, opt = i and i.opt or "", label = i and i.label or name(g) }
+      local gl = ginc[tostring(g.no)] or ginc[tostring(name(g))]
+      pool[#pool + 1] = { no = g.no, name = name(g), on = i ~= nil, opt = i and i.opt or "", label = i and i.label or gl or name(g), gobo = gl ~= nil }
     end
   end
   local val = {}
@@ -902,12 +1056,14 @@ local function reglages()
   end
 
   -- groupes
-  title("GROUPES  (dans l'ordre du pool ; un clic inclut / retire, puis le type)")
+  title("GROUPES  (couleur : inclus + type ; nom du bouton ; gobo / beam / focus)")
   local function gText(g) return (g.on and "[X] " or "[  ] ") .. g.no .. "  " .. tostring(g.name) end
+  local function bText(g) return (g.gobo and "[X]" or "[  ]") .. " gobo" end
   for i, g in ipairs(pool) do
-    button("g_" .. i, gText(g), 20, 520, "cpGroup")
-    button("o_" .. i, OPTNAME[g.opt] or g.opt, 560, 300, "cpOpt")
-    edit("gl_" .. i, g.label, 880, 220)
+    button("g_" .. i, gText(g), 20, 420, "cpGroup")
+    button("o_" .. i, OPTNAME[g.opt] or g.opt, 450, 250, "cpOpt")
+    edit("gl_" .. i, g.label, 710, 200)
+    button("b_" .. i, bText(g), 920, 180, "cpGobo")
     y = y + ROW
   end
   if #pool == 0 then label("Aucun groupe dans le pool : crée tes groupes, puis rouvre RÉGLAGES.", 20, W - 80); y = y + ROW end
@@ -937,6 +1093,13 @@ local function reglages()
     y = y + ROW
   end
 
+  title("GOBO / BEAM / FOCUS  (presets du show, ex. \"1-10, 15\" ; 19 au plus)")
+  for _, fn in ipairs(FN) do
+    label(fmt("%s : pool %d", fn.title, fn.pool), 20, LBL, "Right")
+    edit("gp_" .. fn.key, CONFIG.gobo.presets[fn.key] or "", LBL + 40, 420)
+    y = y + ROW
+  end
+
   title("NUMÉROS  (plages réservées à ColorPick)")
   for _, k in ipairs(NUMKEYS) do
     label(k[2], 20, LBL, "Right")
@@ -962,6 +1125,10 @@ local function reglages()
     local g = pool[idx(c)]; if not g then return end
     g.on = not g.on; c.Text = gText(g)
   end
+  signals.cpGobo = function(c)
+    local g = pool[idx(c)]; if not g then return end
+    g.gobo = not g.gobo; c.Text = bText(g)
+  end
   signals.cpOpt = function(c)
     local g = pool[idx(c)]; if not g then return end
     local k = 1
@@ -983,13 +1150,15 @@ local function reglages()
     if v == nil or v < lo or v > hi then bad[#bad + 1] = key .. " = " .. tostring(val[key]); return old end
     return v
   end
-  local groups = {}
+  local groups, ggroups = {}, {}
   for i, g in ipairs(pool) do
-    if g.on then
-      local lb = (val["gl_" .. i] or ""):gsub("^%s+", ""):gsub("%s+$", "")
-      groups[#groups + 1] = { lb ~= "" and lb or g.name, g.no, g.opt ~= "" and g.opt or nil }
-    end
+    local lb = (val["gl_" .. i] or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if lb == "" then lb = g.name end
+    if g.on then groups[#groups + 1] = { lb, g.no, g.opt ~= "" and g.opt or nil } end
+    if g.gobo then ggroups[#ggroups + 1] = { lb, g.no } end
   end
+  if #ggroups > 16 then bad[#bad + 1] = "gobo : 16 groupes au plus" else replace(CONFIG.gobo.groupes, ggroups) end
+  for _, fn in ipairs(FN) do CONFIG.gobo.presets[fn.key] = (tostring(val["gp_" .. fn.key] or ""):gsub("[^%d,%- ]", "")) end
   if #groups > 16 then bad[#bad + 1] = "16 groupes au plus" end
   for _, k in ipairs(GENKEYS) do
     local key = "v_" .. k[1] .. "." .. k[2]
@@ -1033,7 +1202,15 @@ local function Main(display, arg)
     if r ~= "setup" then return end
     up = "SETUP"
   end
-  if not resolveGroups() then
+  local okG = resolveGroups()
+  resolveGobo()
+  local gf, gr, gc = up:match("^GB%s+(%d+)%s+(%d+)%s+(%d+)$")
+  if gf then
+    goboPick(tonumber(gf), tonumber(gr), tonumber(gc))
+    saveState()
+    return
+  end
+  if not okG then
     MessageBox({ title = "ColorPick", message = "Aucun groupe trouvé : choisis les groupes dans RÉGLAGES (Plugin \"ColorPick\").",
       commands = { { value = 1, name = "OK" } } })
     return
