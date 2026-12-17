@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.3"
+local CP_VERSION = "0.4.4"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -163,7 +163,7 @@ local function q(s) return '"' .. tostring(s):gsub('"', "'") .. '"' end
 local ST = {}
 local function loadState()
   local s = GetVar(GlobalVars(), "ColorPick") or ""
-  ST = { sel = {}, g = {}, fxd = {}, fxc = {}, gb = {}, pend = {}, ab = "A", pastel = false, fade = true,
+  ST = { sel = {}, g = {}, fxd = {}, fxc = {}, gb = {}, pend = {}, ab = "A", mode = "U", w = 0, pastel = false, fade = true,
     load = false, store = false, delay = 1, wings = 1, blocks = 1 }
   for k, v in tostring(s):gmatch("(%w+)=([^;]*)") do
     if k == "sel" or k == "fxc" or k == "pend" then for g in v:gmatch("%d+") do ST[k][tonumber(g)] = true end
@@ -175,6 +175,7 @@ local function loadState()
     elseif k == "gb" then for f, r, c in v:gmatch("(%d+):(%d+):(%d+)") do ST.gb[f .. ":" .. r] = tonumber(c) end
     elseif k == "pastel" or k == "fade" or k == "load" or k == "store" then ST[k] = v == "1"
     elseif k == "ab" then ST.ab = v == "B" and "B" or "A"
+    elseif k == "mode" then ST.mode = (v == "D" or v == "O") and v or "U"
     else ST[k] = tonumber(v) or ST[k] end
   end
 end
@@ -185,8 +186,8 @@ local function saveState()
   for gi, c in pairs(ST.fxd) do fxd[#fxd + 1] = gi .. ":" .. c end
   for k, c in pairs(ST.gb) do gb[#gb + 1] = k .. ":" .. c end
   local b = function(x) return x and "1" or "0" end
-  SetVar(GlobalVars(), "ColorPick", fmt("sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s",
-    set(ST.sel), table.concat(g, ","), set(ST.fxc), table.concat(fxd, ","), table.concat(gb, ","), set(ST.pend), ST.ab,
+  SetVar(GlobalVars(), "ColorPick", fmt("mode=%s;w=%d;sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s",
+    ST.mode, ST.w or 0, set(ST.sel), table.concat(g, ","), set(ST.fxc), table.concat(fxd, ","), table.concat(gb, ","), set(ST.pend), ST.ab,
     b(ST.pastel), b(ST.fade), b(ST.load), b(ST.store), ST.delay, ST.wings, ST.blocks, tostring(ST.focus or ""), tostring(ST.look or "")))
 end
 
@@ -697,7 +698,7 @@ local function keyText(k)
   local g = f and gstate(f) or {}
   if k == "A" then return "A" .. (g.a and ("\n" .. C[g.a][1]) or "")
   elseif k == "B" then return "B" .. (g.b and ("\n" .. C[g.b][1]) or "")
-  elseif k == "WINGS" then return "WINGS " .. ((g.w or 0) == 2 and "2" or "0")
+  elseif k == "WINGS" then return "WINGS " .. ((ST.w or 0) == 2 and "2" or "0")
   elseif k == "FADE" then return ST.fade and "FADE" or "CUT"
   elseif k == "DIRECT" then return ST.load and "LOAD" or "DIRECT"
   elseif k == "FXW" then return "WINGS " .. (CONFIG.fx.wings[ST.wings] or 0)
@@ -715,7 +716,7 @@ local function keyApp(k)
   end
   local n = tonumber(k:match("^C(%d+)$") or "")
   if n then
-    local cur = (ST.ab == "B" and g.m ~= "U") and g.b or g.a
+    local cur = (ST.ab == "B" and ST.mode ~= "U") and g.b or g.a
     return ring("c" .. n, f ~= nil and cur == n)
   end
   local d = tonumber(k:match("^D(%d+)$") or "")
@@ -728,13 +729,13 @@ local function keyApp(k)
   if k == "ALL" or k == "NONE" or k == "SWAP" then return ring("grey", true) end
   if k == "UNI" or k == "DEG" or k == "OE" then
     local m = ({ UNI = "U", DEG = "D", OE = "O" })[k]
-    return ring("cyan", f ~= nil and (g.m or "U") == m)
+    return ring("cyan", ST.mode == m)
   end
   if k == "A" or k == "B" then
     local c = k == "A" and g.a or g.b
-    return ring(c and ("c" .. c) or "orange", ST.ab == k)
+    return ring(c and ("c" .. c) or "orange", ST.ab == k and (k == "A" or ST.mode ~= "U"))
   end
-  if k == "WINGS" then return ring("cyan", (g.w or 0) == 2) end
+  if k == "WINGS" then return ring("cyan", (ST.w or 0) == 2) end
   if k == "FADE" then return ring("green", ST.fade) end
   if k == "PASTEL" then return ring("pink", ST.pastel) end
   if k == "DIRECT" then return ring("orange", ST.load) end
@@ -1056,29 +1057,30 @@ end
 local function pickColor(n)
   local sel = selected()
   if #sel == 0 then log("aucun groupe sélectionné"); return end
+  -- comme sur grandMA2 : le mode et les wings en cours vont aux groupes ; en UNI la
+  -- couleur va en A et B ; sinon dans la cible A ou B, puis la cible passe à l'autre
+  local uni = ST.mode == "U"
   for _, gi in ipairs(sel) do
     local g = gstate(gi)
-    g.m = g.m or "U"; g.w = g.w or 0
-    if g.m ~= "U" and ST.ab == "B" then g.b = n else g.a = n end
-    if not g.b then g.b = g.a end
+    g.m, g.w = ST.mode, ST.w or 0
+    if uni or ST.ab == "A" then g.a = n end
+    if uni or ST.ab == "B" then g.b = n end
+    if not g.a then g.a = n end
+    if not g.b then g.b = n end
     ST.g[gi] = g
   end
+  if not uni then ST.ab = ST.ab == "A" and "B" or "A" end
   commit(sel)
 end
 
-local function setMode(m)
-  local sel = selected()
-  for _, gi in ipairs(sel) do local g = gstate(gi); g.m = m; ST.g[gi] = g end
-  if m == "U" then ST.ab = "A" end
-  commit(sel)
-end
+-- mode : devient le mode en cours, appliqué au prochain clic couleur (cible A)
+local function setMode(m) ST.mode = m; ST.ab = "A" end
 
 -- paires harmonieuses (couleurs saturées 4 à 14)
 local function harmo()
   local sel = selected()
   if #sel == 0 then return end
-  local f = focus()
-  local m = gstate(f).m or "U"
+  local m = ST.mode
   local lo, hi = 4, NC
   local span = hi - lo + 1
   local a = math.random(lo, hi)
@@ -1087,7 +1089,7 @@ local function harmo()
   else b = lo + ((a - lo) + (math.random(0, 1) == 0 and 1 or span - 1)) % span end
   for i, gi in ipairs(sel) do
     local g = gstate(gi)
-    g.m = g.m or "U"; g.w = g.w or 0
+    g.m, g.w = m, ST.w or 0
     if m == "U" then g.a = (i % 2 == 1) and a or b; g.b = g.a
     else g.a, g.b = a, b end
     ST.g[gi] = g
@@ -1110,11 +1112,14 @@ ACT.SWAP = function()
   commit(list)
 end
 ACT.WINGS = function()
-  local sel = selected()
-  local f = focus()
-  local w = (f and (gstate(f).w or 0) == 2) and 0 or 2
-  for _, gi in ipairs(sel) do local g = gstate(gi); g.w = w; ST.g[gi] = g end
-  commit(sel)
+  ST.w = (ST.w or 0) == 2 and 0 or 2
+  -- les groupes sélectionnés à deux couleurs suivent tout de suite
+  local t = {}
+  for _, gi in ipairs(selected()) do
+    local g = gstate(gi)
+    if g.a and g.m and g.m ~= "U" then g.w = ST.w; t[#t + 1] = gi end
+  end
+  commit(t)
 end
 for d = 1, 5 do ACT["D" .. d] = function() ST.delay = d; applyDelay() end end
 ACT.FADE = function() ST.fade = not ST.fade end
@@ -1540,7 +1545,12 @@ local function Main(display, arg)
     local n = tonumber(up:match("^C(%d+)$") or "")
     if gi and GROUPS[gi] then
       ST.sel[gi] = not ST.sel[gi] or nil
-      if ST.sel[gi] then ST.focus = gi end
+      if ST.sel[gi] then
+        ST.focus = gi
+        local g = gstate(gi)
+        if g.a then ST.mode, ST.w = g.m or "U", g.w or 0 end
+        ST.ab = "A"
+      end
     elseif n and CONFIG.couleurs[n] then
       pickColor(n)
       ST.look = nil

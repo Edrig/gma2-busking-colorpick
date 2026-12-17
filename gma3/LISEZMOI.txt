@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.4.3, à tester
+ColorPick pour grandMA3 (2.5) - version 0.4.4, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -61,7 +61,10 @@ CP PICKER (31)
             groupe sur scène (disque = sélectionné, dégradé ou rayures selon le
             mode). ALL / NONE.
   MODE      UNI, DÉGRADÉ (A vers B), ODD EVEN (A / B un sur deux).
-            A / B : la couleur que le prochain clic va régler.
+            A / B : la couleur que le prochain clic va régler ; en DÉGRADÉ et
+            ODD EVEN la cible passe toute seule de A à B (puis B à A) après
+            chaque clic couleur. Le mode et les wings choisis partent avec le
+            prochain clic couleur ; sélectionner un groupe reprend son mode.
             SWAP A/B : échange A et B (sans sélection : tous les groupes à 2 couleurs).
             WINGS 0 / 2 : dégradé simple ou en miroir.
   DELAY     AUCUN, G > D, D > G, C > EXT, EXT > C (vague de "delay" s ; les deux
