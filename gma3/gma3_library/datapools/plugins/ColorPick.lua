@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.2"
+local CP_VERSION = "0.4.3"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -305,6 +305,7 @@ local function previewOn()
 end
 local function previewOff() cmd("ClearAll"); cmd("Preview Off") end
 
+local NOATTR = {}
 local function setColor(g, c, past)
   local A, C = CONFIG.general.attributs, CONFIG.general.cmy
   local r, gg, b, w = c[2], c[3], c[4], c[5] or 0
@@ -316,15 +317,20 @@ local function setColor(g, c, past)
       w = math.max(w, CONFIG.general.pastel_blanc)
     end
   end
-  cmd('Attribute %s At %g', q(A.r), r)
-  cmd('Attribute %s At %g', q(A.g), gg)
-  cmd('Attribute %s At %g', q(A.b), b)
-  if A.w and not g.rgb then cmd('Attribute %s At %g', q(A.w), w) end
-  if C and C.c then
-    cmd('Attribute %s At %g', q(C.c), 100 - r)
-    cmd('Attribute %s At %g', q(C.m), 100 - gg)
-    cmd('Attribute %s At %g', q(C.y), 100 - b)
+  -- un attribut absent du show (« Object not found ») n'est plus envoyé ensuite
+  local function at(attr, v)
+    if not attr or NOATTR[attr] then return end
+    local before, nl = LOG.err, #LOG.last
+    if not cmd('Attribute %s At %g', q(attr), v) then
+      NOATTR[attr] = true
+      LOG.err = before
+      for i = #LOG.last, nl + 1, -1 do LOG.last[i] = nil end
+      log("attribut " .. attr .. " absent du show : ignoré")
+    end
   end
+  at(A.r, r); at(A.g, gg); at(A.b, b)
+  if not g.rgb then at(A.w, w) end
+  if C then at(C.c, 100 - r); at(C.m, 100 - gg); at(C.y, 100 - b) end
 end
 
 -------------------------------------------------------------------------------
