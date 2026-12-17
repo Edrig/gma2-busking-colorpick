@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.4"
+local CP_VERSION = "0.4.5"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -115,6 +115,8 @@ local CONFIG = {
 -------------------------------------------------------------------------------
 local fmt = string.format
 local NC = #CONFIG.couleurs
+local DEFCOL = {}
+for n, c in ipairs(CONFIG.couleurs) do DEFCOL[n] = { c[1], c[2], c[3], c[4] } end
 local N = CONFIG.numeros
 local CUE_PASTEL, CUE_DYN, CUE_FX, CUE_DIM, CUE_FORM = 20, 50, 60, 1, 10
 
@@ -391,7 +393,7 @@ local function targets()
   end
   for i = 1, #KEYS do add("Macro " .. (N.macros + i - 1)) end
   for i = 0, #COLKEYS * 6 do add("Appearance " .. (N.apparences + i)) end
-  for i = 0, 5 do add("Image 3." .. (N.images + i)) end
+  for i = 0, 6 * (#COLKEYS + 1) - 1 do add("Image 3." .. (N.images + i)) end
   add("Layout " .. N.layout_picker); add("Layout " .. N.layout_fx)
   for f in ipairs(FN) do
     if goboOn(f) then
@@ -593,10 +595,34 @@ end
 -- se voit à travers ; 1 anneau, 2 disque, 3-4 dégradé, 5-6 odd-even
 local MASKS = { "cp_ring.png", "cp_disc.png", "cp_ring_deg.png", "cp_disc_deg.png", "cp_ring_oe.png", "cp_disc_oe.png" }
 local function imgNo(m) return N.images + m - 1 end
+-- boutons déjà en couleur (cp_<couleur>_<m>.png) : couleurs par défaut et couleurs des boutons
+local function imgCol(k, m) return N.images + #MASKS + (CIDX[k] - 1) * #MASKS + m - 1 end
+local function defaultColor(k)
+  local n = tonumber(k:match("^c(%d+)$") or "")
+  if not n then return true end
+  local c, d = CONFIG.couleurs[n], DEFCOL[n]
+  return d and c[2] == d[2] and c[3] == d[3] and c[4] == d[4]
+end
 
 local DIAG = {}
+local function importImage(no, f)
+  wipe("Image 3." .. no)
+  if not cmd('Import Image 3.%d /File %s /NoConfirmation', no, q(f)) then cmd('Import Image 3.%d /File %s', no, q(f)) end
+  if not obj("Image 3." .. no) then return false end
+  cmd("Label Image 3.%d %s", no, q("CP " .. f:gsub("%.png$", "")))
+  return true
+end
+
 local function buildImages()
-  DIAG.img = 0
+  DIAG.img, DIAG.imgn = 0, #MASKS
+  for _, k in ipairs(COLKEYS) do
+    if defaultColor(k) then
+      for m = 1, #MASKS do
+        DIAG.imgn = DIAG.imgn + 1
+        if importImage(imgCol(k, m), fmt("cp_%s_%d.png", k, m)) then DIAG.img = DIAG.img + 1 end
+      end
+    end
+  end
   for m, f in ipairs(MASKS) do
     local no = imgNo(m)
     wipe("Image 3." .. no)
@@ -631,11 +657,14 @@ local function buildAppearances()
       local a = appNo(k, m)
       if newAppearance(a, fmt("CP %s %d", k, m)) then
         DIAG.app = DIAG.app + 1
-        for p, v in pairs({ BackR = r, BackG = g, BackB = b, BackAlpha = 255 }) do
+        -- rond déjà en couleur sur fond transparent ; sinon masque + couleur de fond
+        local img = defaultColor(k) and obj("Image 3." .. imgCol(k, m)) and imgCol(k, m) or imgNo(m)
+        local alpha = img == imgNo(m) and 255 or 0
+        for p, v in pairs({ BackR = r, BackG = g, BackB = b, BackAlpha = alpha }) do
           cmd('Set Appearance %d Property "%s" %d', a, p, v)
         end
-        if obj("Image 3." .. imgNo(m)) then
-          cmd("Assign Image 3.%d At Appearance %d", imgNo(m), a)
+        if obj("Image 3." .. img) then
+          cmd("Assign Image 3.%d At Appearance %d", img, a)
           cmd('Set Appearance %d Property "ImageMode" "Stretch"', a)
         end
       end
@@ -846,7 +875,8 @@ end
 local function setElem(no, it, text)
   local ref = fmt("Layout %d.%d", no, it.e)
   local P = { PosX = it.x, PosY = it.py, Width = it.w, Height = it.h, CustomTextText = text,
-    VisibilityObjectName = "Hidden", VisibilityID = "Hidden", VisibilityBorder = "Hidden", VisibilityBar = "Hidden" }
+    VisibilityObjectName = "Hidden", VisibilityID = "Hidden", VisibilityBorder = "Hidden", VisibilityBar = "Hidden",
+    VisibilityIcon = "Hidden" }
   if it.lbl then P.CustomTextAlignmentH = "Center"; P.CustomTextSize = "14" end
   for k, v in pairs(P) do setp(ref, k, v) end
   PAINT["t" .. no .. "." .. it.e] = text
@@ -1232,8 +1262,8 @@ local function setup()
   buildImages(); buildAppearances(); buildMacros(); buildLayouts(); buildGobo()
   cookAll()
   refreshButtons()
-  local msg = fmt("SETUP terminé : %d groupe(s), %d commandes.\nImages 3.%d-%d : %d / %d importées.  Apparences %d+ : %d / %d créées.",
-    #GROUPS, LOG.n, N.images, N.images + 5, DIAG.img or 0, #MASKS, N.apparences, DIAG.app or 0, #COLKEYS * #MASKS + 1)
+  local msg = fmt("ColorPick %s - SETUP terminé : %d groupe(s), %d commandes.\nImages 3.%d+ : %d / %d importées.  Apparences %d+ : %d / %d créées.",
+    CP_VERSION, #GROUPS, LOG.n, N.images, DIAG.img or 0, DIAG.imgn or 0, N.apparences, DIAG.app or 0, #COLKEYS * #MASKS + 1)
   if LOG.err > 0 then
     msg = msg .. fmt("\n\n%d commande(s) refusée(s), par exemple :\n%s\n\n(attributs absents de certains projecteurs : sans conséquence)",
       LOG.err, table.concat(LOG.last, "\n"))
@@ -1291,7 +1321,7 @@ local NUMKEYS = {
   { "presets_couleur", "presets couleur (pool 4, 28)" }, { "presets_degrade", "presets dégradé (pool 4, 392)" },
   { "presets_fx", "presets FX couleur (pool 4, 392)" }, { "presets_dimmer", "presets dimmer (pool 1)" },
   { "seq_couleur", "séquences couleur" }, { "seq_dimmer", "séquences dimmer" }, { "seq_bump", "séquences bump" },
-  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (83)" }, { "apparences", "apparences (133)" }, { "images", "images (pool 3, 6)" },
+  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (83)" }, { "apparences", "apparences (133)" }, { "images", "images (pool 3, 138)" },
   { "layout_picker", "layout PICKER" }, { "layout_fx", "layout FX" },
   { "seq_gobo", "séquences gobo / beam / focus (60)" }, { "macros_gobo", "macros du layout GOBO (1140)" },
   { "layout_gobo", "layout GOBO" },
