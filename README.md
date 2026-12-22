@@ -160,7 +160,7 @@ recipes.
   les bumps et les numéros. Les réglages sont gardés dans le show.
 
 - Les layouts reprennent l'implantation et le style du layout 20 grandMA2 : étiquettes à gauche et
-  boutons ronds (anneau / disque).
+  boutons carrés (cadre / plein, moitié A / moitié B en deux couleurs).
   - **CP PICKER** : groupes, modes, A / B, SWAP, WINGS, delay, FADE, couleurs, PASTEL, LOAD / GO,
     looks, HARMO.
   - **CP FX** : FX par groupe.
@@ -190,7 +190,7 @@ Pour tester avec Claude Code sur l'onPC, le dépôt déclare le serveur MCP
 | `docs/screenshots/` | captures et rendus des layouts 20 à 23 |
 | `LISEZMOI.txt` | mode d'emploi détaillé |
 | `gma3/` | version grandMA3 : `gma3_library/datapools/plugins/ColorPick.{xml,lua}`, masques `gma3_library/media/images/cp_*.png`, `LISEZMOI.txt` |
-| `tools/gen_ma3_masks.py` | génère les masques des boutons ronds MA3 |
+| `tools/gen_ma3_masks.py` | génère les images des boutons carrés MA3 |
 | `tools/setup-gma3-mcp.sh` / `.ps1`, `tools/gma3-mcp.mjs`, `.mcp.json` | serveur MCP gma3 pour tester avec Claude Code sur l'onPC |
 
 ## Développement

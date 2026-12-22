@@ -1,11 +1,11 @@
-"""Boutons ronds ColorPick grandMA3 (gma3_library/media/images).
+"""Boutons carrés ColorPick grandMA3 (gma3_library/media/images).
 
-- cp_<couleur>_<m>.png : rond déjà en couleur, fond transparent (couleurs par défaut
-  et couleurs des boutons) ; pour les 14 couleurs et le blanc, m 3 à 6 s'effacent vers le
-  transparent : la couleur B du groupe se voit derrière ;
-- cp_ring.png ... : masques génériques (noir hors du rond, transparent dedans), pour une
+- cp_<couleur>_<m>.png : carré déjà en couleur, fond transparent (couleurs par défaut
+  et couleurs des boutons) ; pour les 14 couleurs et le blanc, m 3 à 6 n'ont que la
+  moitié A, l'autre est transparente : la couleur B du groupe se voit derrière ;
+- cp_ring.png ... : masques génériques (noir hors du carré, transparent dedans), pour une
   couleur modifiée dans RÉGLAGES : la couleur vient alors du fond de l'apparence.
-m : 1 anneau, 2 disque, 3 anneau dégradé, 4 disque dégradé, 5 anneau odd-even, 6 disque odd-even.
+m : 1 cadre, 2 plein, 3-4 dégradé (moitié gauche), 5-6 odd-even (diagonale).
 """
 from PIL import Image, ImageDraw
 import os
@@ -23,20 +23,20 @@ UI = {'white': (255, 255, 255), 'grey': (150, 150, 150), 'cyan': (80, 190, 255),
 
 def shade(kind, x, y, n):
     """Part d'assombrissement (0 = couleur pleine, 1 = noir)."""
-    if kind == 'deg':
-        return 0.82 * x / n
-    if kind == 'oe':
-        return 0.75 if (x // (n // 6)) % 2 else 0
-    return 0
+    return 0.75 if other_half(kind, x, y, n) else 0
+
+def other_half(kind, x, y, n):
+    """Le point est-il dans la moitié B ? deg : moitié droite ; oe : sous la diagonale."""
+    return (kind == 'deg' and x >= n // 2) or (kind == 'oe' and x + y >= n)
 
 def button(rgb, kind, filled, generic=False, fade=False):
     n = SIZE * SS
-    pad, ring = 4 * SS, 10 * SS
+    pad, ring, rad = 3 * SS, 10 * SS, 8 * SS
     circ = Image.new('L', (n, n), 0)
-    ImageDraw.Draw(circ).ellipse([pad, pad, n - pad, n - pad], fill=255)
+    ImageDraw.Draw(circ).rounded_rectangle([pad, pad, n - pad, n - pad], rad, fill=255)
     inner = Image.new('L', (n, n), 0)
     if not filled:
-        ImageDraw.Draw(inner).ellipse([pad + ring, pad + ring, n - pad - ring, n - pad - ring], fill=255)
+        ImageDraw.Draw(inner).rounded_rectangle([pad + ring, pad + ring, n - pad - ring, n - pad - ring], rad // 2, fill=255)
     im = Image.new('RGBA', (n, n), (0, 0, 0, 0 if not generic else 255))
     px, cp, ip = im.load(), circ.load(), inner.load()
     for y in range(n):
@@ -47,9 +47,7 @@ def button(rgb, kind, filled, generic=False, fade=False):
                 px[x, y] = INNER + (255,)
                 continue
             if fade and kind:
-                # dégradé complet A > transparent, ou bandes pleines / transparentes
-                a = 1 - (x - pad) / (n - 2 * pad) if kind == 'deg' else 1 - (x // (n // 6)) % 2
-                px[x, y] = tuple(rgb) + (int(255 * min(1, max(0, a))),)
+                px[x, y] = tuple(rgb) + (0 if other_half(kind, x, y, n) else 255,)
                 continue
             k = shade(kind, x, y, n)
             if generic:

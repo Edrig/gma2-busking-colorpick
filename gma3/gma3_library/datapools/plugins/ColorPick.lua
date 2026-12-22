@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.11"
+local CP_VERSION = "0.4.12"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -55,6 +55,7 @@ local CONFIG = {
   general = {
     fade         = 0.6,               -- fondu des cues couleur (s)
     delay        = 1,                 -- durée de la vague de delay (s)
+    selfix       = 1,                 -- 1 : cliquer un groupe sélectionne aussi ses projecteurs (SelFix)
     pastel_blanc = 50,                -- % de blanc ajouté en pastel
     pastel_rgb   = 0.4,               -- pastel sans voie blanche : mélange vers le blanc (0 à 1)
     attributs    = { r = "ColorRGB_R", g = "ColorRGB_G", b = "ColorRGB_B", w = "ColorRGB_W" },
@@ -102,13 +103,13 @@ local CONFIG = {
     groupes_bump    = 3001,  -- groupes créés pour les bumps en liste de projecteurs
     macros          = 3001,  -- boutons des layouts
     apparences      = 3001,  -- 3001-3133
-    images          = 301,   -- pool Images 3.301-3.306 (masques des boutons ronds)
+    images          = 301,   -- pool Images 3.301-3.306 (masques des boutons carrés)
     layout_picker   = 31,
     layout_fx       = 32,
     seq_gobo        = 3301,  -- gobo 3301+, beam 3321+, focus 3341+ (une par groupe)
     macros_gobo     = 3101,  -- boutons du layout GOBO (3101-4240)
     layout_gobo     = 33,
-    macros_fxcol    = 4241,  -- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX, ronds de fond des groupes (4241-4302)
+    macros_fxcol    = 4241,  -- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX, carrés de fond des groupes (4241-4302)
   },
 }
 
@@ -252,7 +253,7 @@ local XIDX, NX = {}, 0
 local function addXKey(k) KEYS[#KEYS + 1] = k; NX = NX + 1; XIDX[k] = NX end
 for _, p in ipairs({ "X", "Y", "Z" }) do for i = 1, NC do addXKey(p .. i) end end
 for _, k in ipairs({ "XSWAP", "T_FX1", "T_FX2", "T_BUMP" }) do addXKey(k) end
--- H1 à H16 : rond de fond des groupes (couleur B), derrière le bouton G ; macro vide
+-- H1 à H16 : carré de fond des groupes (couleur B), derrière le bouton G ; macro vide
 for i = 1, 16 do addXKey("H" .. i) end
 -- la touche existe-t-elle avec les réglages en cours (groupes, formes FX) ?
 local function keyUsed(k)
@@ -630,10 +631,11 @@ local function buildBumps()
 end
 
 -------------------------------------------------------------------------------
--- SETUP : images, apparences, macros (boutons ronds du style grandMA2)
+-- SETUP : images, apparences, macros (boutons carrés)
 -------------------------------------------------------------------------------
--- masques ronds (gma3_library/media/images) : la couleur de fond de l'apparence
--- se voit à travers ; 1 anneau, 2 disque, 3-4 dégradé, 5-6 odd-even
+-- masques carrés (gma3_library/media/images) : la couleur de fond de l'apparence
+-- se voit à travers ; 1 cadre, 2 plein, 3-4 dégradé
+-- (moitié gauche A, moitié droite transparente), 5-6 odd-even (coupé en diagonale)
 local MASKS = { "cp_ring.png", "cp_disc.png", "cp_ring_deg.png", "cp_disc_deg.png", "cp_ring_oe.png", "cp_disc_oe.png" }
 local function imgNo(m) return N.images + m - 1 end
 -- boutons déjà en couleur (cp_<couleur>_<m>.png) : couleurs par défaut et couleurs des boutons
@@ -698,10 +700,10 @@ local function buildAppearances()
       local a = appNo(k, m)
       if newAppearance(a, fmt("CP %s %d", k, m)) then
         DIAG.app = DIAG.app + 1
-        -- rond déjà en couleur sur fond transparent ; sinon masque + couleur de fond
+        -- carré déjà en couleur sur fond transparent ; sinon masque + couleur de fond
         local img = defaultColor(k) and obj("Image 3." .. imgCol(k, m)) and imgCol(k, m) or imgNo(m)
         local alpha = img == imgNo(m) and 255 or 0
-        -- couleur modifiée, dégradé / odd-even : rond blanc teinté, transparent côté B
+        -- couleur modifiée, dégradé / odd-even : carré blanc teinté, transparent côté B
         local tint = m >= 3 and alpha == 255 and obj("Image 3." .. imgCol("white", m)) ~= nil
         if tint then img, alpha = imgCol("white", m), 0 end
         for p, v in pairs({ BackR = r, BackG = g, BackB = b, BackAlpha = alpha }) do
@@ -725,9 +727,9 @@ local function buildAppearances()
 end
 
 -- cache des apparences posées (évite de repeindre ce qui n'a pas changé)
-local PAINT = {}
+local PAINT, APP = {}, {}
 local function loadPaint()
-  PAINT = {}
+  PAINT, APP = {}, {}
   for k, v in tostring(GetVar(GlobalVars(), "ColorPickPaint") or ""):gmatch("([^=,]+)=([^,]*)") do PAINT[k] = v end
 end
 local function savePaint()
@@ -737,8 +739,28 @@ local function savePaint()
 end
 local function paint(m, a)
   if PAINT["m" .. m] == tostring(a) then return end
-  cmd("Assign Appearance %d At Macro %d", a, m)
+  -- directement sur l'objet : bien plus rapide qu'une commande, et rien dans les Undos ;
+  -- la commande ne sert que si la console n'a pas pris l'apparence
+  local mo = obj("Macro " .. m)
+  APP[a] = APP[a] or obj("Appearance " .. a)
+  local ap = APP[a]
+  local ok, now = pcall(function() mo.Appearance = ap; return mo.Appearance end)
+  if not (ok and ap and now and (type(now) == "string" and now or name(now)) == name(ap)) then
+    cmd("Assign Appearance %d At Macro %d", a, m)
+  end
   PAINT["m" .. m] = tostring(a)
+end
+
+-- remet les images et les apparences sans toucher aux séquences ni aux layouts
+local function rebuildImages()
+  buildImages()
+  buildAppearances()
+  local old = PAINT
+  PAINT, APP = {}, {}
+  for k, v in pairs(old) do
+    local m = tonumber(k:match("^m(%d+)$") or "")
+    if m then paint(m, tonumber(v)) else PAINT[k] = v end
+  end
 end
 
 local function macro(no, label, arg, a)
@@ -869,7 +891,7 @@ end
 
 -------------------------------------------------------------------------------
 -- layouts : implantation du layout 20 grandMA2 (étiquettes à gauche, rangées de
--- boutons ronds), même style pour FX et GOBO
+-- boutons carrés), même style pour FX et GOBO
 -------------------------------------------------------------------------------
 local S, GAP, LBLW, SEP = 64, 6, 130, 22  -- bouton, écart, colonne des étiquettes, séparation
 
@@ -925,7 +947,7 @@ local function placeRows(rows)
         items[#items + 1] = { key = k.lbl, x = x, y = y, w = 90, h = S, lbl = true }
         x = x + 90 + GAP
       else
-        -- groupe : rond de fond (couleur B) posé avant, donc derrière le bouton
+        -- groupe : carré de fond (couleur B) posé avant, donc derrière le bouton
         local gi = k:match("^G(%d+)$")
         if gi then items[#items + 1] = { key = "H" .. gi, x = x, y = y, w = S, h = S, text = "" } end
         items[#items + 1] = { key = k, x = x, y = y, w = S, h = S }
@@ -1227,9 +1249,15 @@ local function applyGroup(gi)
 end
 
 local function commit(list)
-  for _, gi in ipairs(list) do
-    if ST.load then ST.pend[gi] = true else applyGroup(gi) end
+  if #list == 0 then return end
+  if ST.load then
+    for _, gi in ipairs(list) do ST.pend[gi] = true end
+    return
   end
+  -- les boutons d'abord : ils répondent au clic sans attendre le calcul des couleurs
+  refreshButtons()
+  coroutine.yield(0.01)
+  for _, gi in ipairs(list) do applyGroup(gi) end
 end
 
 local function lit()
@@ -1282,6 +1310,16 @@ end
 
 -- mode : devient le mode en cours, appliqué au prochain clic couleur (cible A)
 local function setMode(m) ST.mode = m; ST.ab = "A" end
+
+-- SelFix : la sélection du programmer = les projecteurs des groupes sélectionnés
+-- (ClearSelection d'abord : deux SelectFixtures identiques de suite activeraient les attributs)
+local function selfix()
+  if (tonumber(CONFIG.general.selfix) or 0) == 0 then return end
+  local t = {}
+  for _, gi in ipairs(selected()) do t[#t + 1] = tostring(GROUPS[gi].no) end
+  cmd("ClearSelection")
+  if #t > 0 then cmd("SelectFixtures Group " .. table.concat(t, " + ")) end
+end
 
 -- paires harmonieuses (couleurs saturées 4 à 14)
 local function harmo()
@@ -1507,7 +1545,7 @@ end
 local function saveCfg()
   local t = { general = {}, numeros = CONFIG.numeros, dimmers = CONFIG.dimmers, fx = { speed_master = CONFIG.fx.speed_master } }
   for _, k in ipairs(SAVED) do t[k] = CONFIG[k] end
-  for _, k in ipairs({ "fade", "delay", "pastel_blanc", "pastel_rgb" }) do t.general[k] = CONFIG.general[k] end
+  for _, k in ipairs({ "fade", "delay", "pastel_blanc", "pastel_rgb", "selfix" }) do t.general[k] = CONFIG.general[k] end
   SetVar(GlobalVars(), "ColorPickCfg", ser(t))
 end
 
@@ -1527,6 +1565,7 @@ local NUMKEYS = {
 local GENKEYS = {
   { "general", "fade", "fondu des couleurs (s)" }, { "general", "delay", "vague de delay (s)" }, { "general", "pastel_blanc", "pastel : % de blanc" },
   { "general", "pastel_rgb", "pastel sans blanc : mélange (0-1)" }, { "dimmers", "niveau", "niveau DIM (%)" },
+  { "general", "selfix", "clic groupe = SelFix (1 oui, 0 non)" },
   { "", "bump_niveau", "niveau des bumps (%)" }, { "fx", "speed_master", "speed master des FX" },
 }
 local OPTS = { "", "roue", "rgb" }
@@ -1768,6 +1807,10 @@ local function Main(display, arg)
     log("version " .. CP_VERSION)
   elseif up == "COOK" then
     cookAll()
+  elseif up == "IMAGES" then
+    rebuildImages()
+    refreshButtons()
+    log(fmt("IMAGES : %d images, %d apparences, %d commandes refusées", DIAG.img, DIAG.app, LOG.err))
   else
     local gi = tonumber(up:match("^G(%d+)$") or "")
     local n = tonumber(up:match("^C(%d+)$") or "")
@@ -1789,6 +1832,7 @@ local function Main(display, arg)
       return
     end
     refreshButtons()
+    if gi or up == "ALL" or up == "NONE" then selfix() end
   end
   saveState()
   savePaint()

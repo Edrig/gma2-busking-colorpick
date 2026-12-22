@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.4.11, à tester
+ColorPick pour grandMA3 (2.5) - version 0.4.12, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -29,7 +29,7 @@ Principe
 - Presets 4.329 "CP FX 1", 4.330 "CP FX 2", 4.331 "CP BUMP", en Universal (valables pour
   tout projecteur, même hors des groupes) : restockés en Preview (pastel suivi) à chaque clic des rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX.
   Le numéro reste le même : à utiliser comme valeurs basse / haute de tes phasers couleur et
-  comme couleur de tes executors de bump / strobe, qui suivent en direct. Macros 4241-4286 (4287-4302 : ronds de fond des groupes).
+  comme couleur de tes executors de bump / strobe, qui suivent en direct. Macros 4241-4286 (4287-4302 : carrés de fond des groupes).
 - Tout ce que le plugin écrit dans le programmer se fait en Preview : rien ne sort
   et le programmer de l'opérateur n'est pas touché.
 
@@ -64,16 +64,18 @@ gardée. Le bouton RÉGLAGES du layout PICKER rouvre la fenêtre.
 Layouts
 -------
 Même implantation et même style que le layout 20 grandMA2 : étiquettes à gauche,
-boutons ronds (anneau = pas actif, disque = actif). Les ronds sont des images
+boutons carrés (cadre = pas actif, plein = actif). Les carrés sont des images
 (media/images/cp_*.png) importées par SETUP dans le pool Images (3.301-3.438) :
 déjà en couleur pour les 14 couleurs par défaut et les boutons ; une couleur
 modifiée dans RÉGLAGES utilise un masque et la couleur de fond de l'apparence.
 
 CP PICKER (31)
   GROUPES   clic = sélectionne / désélectionne ; le bouton prend la couleur du
-            groupe sur scène (disque = sélectionné ; en DÉGRADÉ / ODD EVEN, les deux
-            couleurs A et B : rond A devant, rond B derrière, déjà en stock dans les
-            pools, un clic ne fait que les assigner). ALL / NONE.
+            groupe sur scène (plein = sélectionné ; en DÉGRADÉ, moitié A à gauche et
+            moitié B à droite ; en ODD EVEN, coupé en diagonale). Les images sont déjà en
+            stock dans les pools, un clic ne fait que les assigner. ALL / NONE.
+            Le clic sélectionne aussi les projecteurs des groupes (SelFix) ; à couper
+            dans RÉGLAGES (« clic groupe = SelFix » à 0).
   MODE      UNI, DÉGRADÉ (A vers B), ODD EVEN (A / B un sur deux).
             A / B : la couleur que le prochain clic va régler ; en DÉGRADÉ et
             ODD EVEN la cible passe toute seule de A à B (puis B à A) après
@@ -111,7 +113,8 @@ Tous réglables dans CONFIG.numeros. Si un objet du show est déjà à un de ces
 numéros, SETUP s'arrête et le liste : rien n'est remplacé. Seuls les objets dont
 le nom commence par "CP " sont refaits ; ceux des groupes retirés sont supprimés.
 Limites grandMA3 : numéros de 1 à 9999 dans chaque pool (les pools s'agrandissent par
-blocs), 10 000 éléments par layout, 100 Mo pour tout le pool Images (les ronds : 1 Mo).
+blocs), 10 000 éléments par layout, 100 Mo pour tout le pool Images (les boutons : 1 Mo).
+Nouvelles images seulement : Plugin "ColorPick" "IMAGES" (séquences et layouts gardés).
 
 À vérifier au premier essai (pas encore testé sur une console)
 -------------------------------------------------------------
