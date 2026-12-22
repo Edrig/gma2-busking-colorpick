@@ -1,4 +1,4 @@
-# Installe le serveur MCP gma3 (github.com/bdstark/gma3-mcp) dans $HOME\gma3-mcp pour que Claude Code,
+﻿# Installe le serveur MCP gma3 (github.com/bdstark/gma3-mcp) dans $HOME\gma3-mcp pour que Claude Code,
 # lancé dans ce dépôt, pilote grandMA3 onPC sous Windows. Lancer dans PowerShell :
 #   powershell -ExecutionPolicy Bypass -File tools\setup-gma3-mcp.ps1
 $ErrorActionPreference = 'Stop'
@@ -9,7 +9,8 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
   Write-Host "Node.js manque : winget install --id OpenJS.NodeJS.LTS -e  (puis rouvrir PowerShell)"; exit 1
 }
-$major = [int](node -p 'process.versions.node.split(".")[0]')
+# version de Node.js sans passer de guillemets à node (PowerShell 5 les enlève)
+$major = [int]((node --version).Trim().TrimStart('v').Split('.')[0])
 if ($major -lt 24) { Write-Host "Node.js $major trouvé : il faut la version 24 ou plus (winget upgrade OpenJS.NodeJS.LTS)"; exit 1 }
 
 $dir = Join-Path $HOME 'gma3-mcp'
