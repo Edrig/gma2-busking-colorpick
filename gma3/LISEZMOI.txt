@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.6.1, à tester
+ColorPick pour grandMA3 (2.5) - version 0.7.0, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -29,7 +29,7 @@ Principe
 - Presets 4.329 "CP FX 1", 4.330 "CP FX 2", 4.331 "CP BUMP", en Universal (valables pour
   tout projecteur, même hors des groupes) : restockés en Preview (pastel suivi) à chaque clic des rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX.
   Le numéro reste le même : à utiliser comme valeurs basse / haute de tes phasers couleur et
-  comme couleur de tes executors de bump / strobe, qui suivent en direct. Macros 4241-4286 (4287-4302 : carrés de fond des groupes, 4303-4326 : timing).
+  comme couleur de tes executors de bump / strobe, qui suivent en direct. Macros 4241-4286 (4287-4302 : carrés de fond des groupes, 4303-4329 : timing).
 - Tout ce que le plugin écrit dans le programmer se fait en Preview : rien ne sort
   et le programmer de l'opérateur n'est pas touché.
 
@@ -65,7 +65,7 @@ Layouts
 -------
 Même implantation et même style que le layout 20 grandMA2 : étiquettes à gauche,
 boutons carrés (cadre = pas actif, plein = actif). Les carrés sont des images
-(media/images/cp_*.png) importées par SETUP dans le pool Images (3.301-3.562) :
+(media/images/cp_*.png) importées par SETUP dans le pool Images (3.301-3.566) :
 déjà en couleur pour les 14 couleurs par défaut et les boutons ; une couleur
 modifiée dans RÉGLAGES utilise un masque et la couleur de fond de l'apparence.
 
@@ -84,16 +84,16 @@ CP PICKER (31)
             prochain clic couleur ; sélectionner un groupe reprend son mode.
             SWAP A/B : échange A et B (sans sélection : tous les groupes à 2 couleurs).
             WINGS 0 / 2 : dégradé simple ou en miroir.
-  DELAY     AUCUN, G > D, D > G, C > EXT, EXT > C (vague de "delay" s ; les deux
-            derniers passent la recipe line en wings 2). FADE / CUT.
   XFADE     fondu des couleurs : 0, 1, 2, 3 s ou INPUT (0 = CUT).
-  XDELAY    durée de la vague : 0, 1, 2, 3 s ou INPUT ; 0 = AUCUN, et une durée
-            sans direction choisie part en G > D.
+  XDELAY    durée de la vague : 0, 1, 2, 3 s ou INPUT ; 0 = pas de vague.
+  SENS      flèche gauche : la vague part de droite ; flèche droite : de gauche.
+            Même disposition que le layout « Color » du StartShow. Du centre vers
+            l'extérieur ou l'inverse : XWING 2, puis SENS.
   INPUT     XFADE et XDELAY prennent une valeur ou une plage : 1.5, 0 Thru 2,
             0 Thru 2 Thru 0 (aller-retour : règle XWING), 0 Thru 1 Thru 3 (8 points
             au plus ; couleur alors calculée, un peu plus lente). « t » ou « > » = Thru.
   XGROUP    0, 2, 3, 4 ou INPUT : un projecteur sur n part ensemble.
-  XWING     0, 2, 4, 6 ou INPUT : vague en miroir (C > EXT / EXT > C : 2 au moins).
+  XWING     0, 2, 4, 6 ou INPUT : vague en miroir (2 = centre / extérieur).
             Mêmes réglages que les layouts du StartShow.
   COULEUR   14 couleurs ; PASTEL ; DIRECT / LOAD : en LOAD les clics préparent,
             GO envoie tout d'un coup.

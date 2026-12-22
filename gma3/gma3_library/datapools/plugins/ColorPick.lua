@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.6.1"
+local CP_VERSION = "0.7.0"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -109,7 +109,7 @@ local CONFIG = {
     seq_gobo        = 3301,  -- gobo 3301+, beam 3321+, focus 3341+ (une par groupe)
     macros_gobo     = 3101,  -- boutons du layout GOBO (3101-4240)
     layout_gobo     = 33,
-    macros_fxcol    = 4241,  -- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX, carrés de fond des groupes, timing (4241-4326)
+    macros_fxcol    = 4241,  -- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX, carrés de fond des groupes, timing (4241-4329)
   },
 }
 
@@ -194,11 +194,11 @@ local function stateStr()
   for gi, c in pairs(ST.fxd) do fxd[#fxd + 1] = gi .. ":" .. c end
   for k, c in pairs(ST.gb) do gb[#gb + 1] = k .. ":" .. c end
   local b = function(x) return x and "1" or "0" end
-  return fmt("mode=%s;w=%d;sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s;lx=%d:%d:%d;tf=%s;td=%s;tg=%d;tw=%d;tl=%s;fa=%s;fb=%s;dp=%s;fp=%s",
+  return fmt("mode=%s;w=%d;sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s;lx=%d:%d:%d;tf=%s;td=%s;tg=%d;tw=%d;tl=%s;fa=%s;fb=%s;dp=%s;fp=%s;rv=%d",
     ST.mode, ST.w or 0, set(ST.sel), table.concat(g, ","), set(ST.fxc), table.concat(fxd, ","), table.concat(gb, ","), set(ST.pend), ST.ab,
     b(ST.pastel), b(ST.fade), b(ST.load), b(ST.store), ST.delay, ST.wings, ST.blocks, tostring(ST.focus or ""), tostring(ST.look or ""),
     ST.lx[1] or 1, ST.lx[2] or 1, ST.lx[3] or 1, tostring(ST.tf or ""), tostring(ST.td or ""), ST.tg or 0, ST.tw or 0,
-    tostring(ST.tl or ""), tostring(ST.fa or ""), tostring(ST.fb or ""), ST.dp or "", ST.fp or "")
+    tostring(ST.tl or ""), tostring(ST.fa or ""), tostring(ST.fb or ""), ST.dp or "", ST.fp or "", ST.rv or 0)
 end
 -- deux clics rapprochés tournent en même temps : chacun n'écrit que ce qu'il a changé
 local BASE = {}
@@ -287,6 +287,13 @@ local TIMING = {
 }
 for _, p in ipairs({ "TF", "TD", "TG", "TW" }) do for i = 1, 5 do addXKey(p .. i) end end
 for _, k in ipairs({ "T_XFADE", "T_XDELAY", "T_XGROUP", "T_XWING" }) do addXKey(k) end
+-- sens de la vague : flèche gauche (D > G), flèche droite (G > D)
+for _, k in ipairs({ "TS1", "TS2", "T_SENS" }) do addXKey(k) end
+local function sensInv()
+  local d = ST.delay or 1
+  if d == 1 then return (ST.rv or 0) == 1 end
+  return d == 3 or d == 4
+end
 local function delaySec() return ST.td or CONFIG.general.delay or 1 end
 -- valeur en cours d'un réglage de timing
 local function timingNow(p)
@@ -376,8 +383,9 @@ end
 -- l'apparence des titres est entre les couleurs et les pastels
 local function appNo(k, m) return N.apparences + (CIDX[k] - 1) * 6 + m - 1 + (CIDX[k] > NCOL and 1 or 0) end
 local function appTitle() return N.apparences + NCOL * 6 end
--- boutons de timing : images et apparences à part, après celles des couleurs (10 par réglage : éteint puis allumé pour chaque bouton)
-local TART = { { "TF", 255, 176, 32 }, { "TD", 0, 205, 180 }, { "TG", 190, 120, 255 }, { "TW", 90, 150, 255 } }
+-- boutons de timing : images et apparences à part, après celles des couleurs (10 par réglage, 4 pour le sens : éteint puis allumé pour chaque bouton)
+local TART = { { "TF", 60, 220, 80 }, { "TD", 255, 140, 20 }, { "TG", 255, 75, 75 }, { "TW", 40, 205, 235 }, { "TS", 255, 140, 20, n = 4 } }
+local NART = 44
 local function appTiming(tp, m)
   for i, t in ipairs(TART) do if t[1] == tp then return N.apparences + #COLKEYS * 6 + 1 + (i - 1) * 10 + m - 1 end end
 end
@@ -512,8 +520,8 @@ local function targets()
   end
   for _, k in ipairs(KEYS) do add("Macro " .. mk(k)) end
   for i = 0, 2 do add("Preset 4." .. (N.presets_live + i)) end
-  for i = 0, #COLKEYS * 6 + #TART * 10 do add("Appearance " .. (N.apparences + i)) end
-  for i = 0, 6 * (#COLKEYS + 1) + #TART * 10 - 1 do add("Image 3." .. (N.images + i)) end
+  for i = 0, #COLKEYS * 6 + NART do add("Appearance " .. (N.apparences + i)) end
+  for i = 0, 6 * (#COLKEYS + 1) + NART - 1 do add("Image 3." .. (N.images + i)) end
   add("Layout " .. N.layout_picker); add("Layout " .. N.layout_fx)
   for f in ipairs(FN) do
     if goboOn(f) then
@@ -946,6 +954,8 @@ local function keyApp(k)
   if d then return ring("green", ST.delay == d) end
   local tp, ti = k:match("^(T[FDGW])(%d)$")
   if tp then return appTiming(tp, tonumber(ti) * 2 - (timingOn(tp) == tonumber(ti) and 0 or 1)) end
+  if k == "TS1" then return appTiming("TS", sensInv() and 2 or 1) end
+  if k == "TS2" then return appTiming("TS", sensInv() and 3 or 4) end
   local l = tonumber(k:match("^L(%d+)$") or "")
   if l then return appNo("purple", LOOKS[l] and (ST.look == l and 6 or 2) or 1) end
   local fi = tonumber(k:match("^F(%d+)$") or "")
@@ -978,7 +988,7 @@ local LABELS = {
   ALL = "ALL", NONE = "NONE", UNI = "UNI", DEG = "DÉGRADÉ", OE = "ODD\nEVEN", SWAP = "SWAP\nA/B",
   PASTEL = "PASTEL", GO = "GO", STORE = "STORE", HARMO = "HARMO", OFF = "OFF", DIM = "DIM",
   DIMOFF = "DIM\nOFF", REGLAGES = "RÉGLA-\nGES", FXC = "FX\nCOULEUR", FXOFF = "FX\nOFF",
-  T_XFADE = "XFADE", T_XDELAY = "XDELAY", T_XGROUP = "XGROUP", T_XWING = "XWING",
+  T_XFADE = "FADE", T_XDELAY = "DELAY", T_XGROUP = "XGROUP", T_XWING = "XWINGS", T_SENS = "SENS", TS1 = "SENS D > G", TS2 = "SENS G > D",
   T_GROUPES = "GROUPES", T_MODE = "MODE", T_DELAY = "DELAY", T_COULEUR = "COULEUR", T_LOOKS = "LOOKS",
   T_OUTILS = "SCÈNE", T_FX = "FX", T_FX1 = "COULEUR 1", T_FX2 = "COULEUR 2", T_BUMP = "BUMP / STRB",
   XSWAP = "SWAP\n1/2", T_GOBO = "GOBO", T_BEAM = "BEAM", T_FOCUS = "FOCUS / ZOOM",
@@ -1036,8 +1046,9 @@ local function layoutRows(which)
     for _, k in ipairs({ false, "STORE", false, "HARMO" }) do l[#l + 1] = k end
     return {
       { "T_GROUPES", groups },
-      { "T_MODE", { "UNI", "DEG", "OE", false, "A", "B", "SWAP", "WINGS", { lbl = "T_DELAY" }, "D1", "D2", "D3", "D4", "D5", false, "FADE" } },
-      { "T_XFADE", { "TF1", "TF2", "TF3", "TF4", "TF5", { lbl = "T_XDELAY" }, "TD1", "TD2", "TD3", "TD4", "TD5" } },
+      { "T_MODE", { "UNI", "DEG", "OE", false, "A", "B", "SWAP", "WINGS" } },
+      -- même place que sur le layout « Color » du StartShow
+      { "T_XFADE", { "TF1", "TF2", "TF3", "TF4", "TF5", { lbl = "T_XDELAY" }, "TD1", "TD2", "TD3", "TD4", "TD5", { lbl = "T_SENS" }, "TS1", "TS2" } },
       { "T_XGROUP", { "TG1", "TG2", "TG3", "TG4", "TG5", { lbl = "T_XWING" }, "TW1", "TW2", "TW3", "TW4", "TW5" } },
       { "T_COULEUR", c },
       { "T_LOOKS", l },
@@ -1563,7 +1574,7 @@ local function dynGroups()
   end
   return t
 end
-for d = 1, 5 do ACT["D" .. d] = function() ST.delay = d; if d > 1 and ST.td == 0 and not ST.tl then ST.td = nil end; applyDelay(); commit(dynGroups()) end end
+for d = 1, 5 do ACT["D" .. d] = function() ST.rv = sensInv() and 1 or 0; ST.delay = d; if d > 1 and ST.td == 0 and not ST.tl then ST.td = nil end; applyDelay(); commit(dynGroups()) end end
 ACT.FADE = function()
   ST.fade = not ST.fade
   if ST.fb then saveState(); applyDelay(); commit(dynGroups()) end -- la plage est dans les cues
@@ -1581,13 +1592,26 @@ local function setTiming(p, v, to, pts)
     ST.tl, ST.td, ST.dp, ST.delay = v, to, pts, 2
   elseif p == "TD" then
     ST.tl, ST.dp = nil, nil
-    -- 0 = pas de vague ; sinon G > D si aucune direction n'est choisie
-    if v == 0 then ST.delay = 1 else ST.td = v; if (ST.delay or 1) == 1 then ST.delay = 2 end end
+    -- 0 = pas de vague, le sens est gardé pour la suivante
+    if v == 0 then ST.rv = sensInv() and 1 or 0; ST.delay = 1
+    else ST.td = v; if (ST.delay or 1) == 1 then ST.delay = (ST.rv or 0) == 1 and 3 or 2 end end
   elseif p == "TG" then ST.tg = v
   else ST.tw = v end
   saveState()
   applyDelay()
   commit(dynGroups())
+end
+-- sens : inverse la vague ; sans vague, sert à la prochaine
+for i = 1, 2 do
+  ACT["TS" .. i] = function()
+    local d = ST.delay or 1
+    ST.rv = i == 1 and 1 or 0
+    if d == 1 then return end
+    if d >= 4 then ST.delay = i == 1 and 4 or 5 else ST.delay = i == 1 and 3 or 2 end
+    saveState()
+    applyDelay()
+    commit(dynGroups())
+  end
 end
 for p, T in pairs(TIMING) do
   for i, v in ipairs(T.vals) do ACT[p .. i] = function() setTiming(p, v) end end
@@ -1686,7 +1710,7 @@ end
 -- images et apparences des boutons de timing
 local function buildTimingArt()
   for i, t in ipairs(TART) do
-    for m = 1, 10 do
+    for m = 1, t.n or 10 do
       local img = N.images + 6 * (#COLKEYS + 1) + (i - 1) * 10 + m - 1
       local a = appTiming(t[1], m)
       DIAG.imgn = (DIAG.imgn or 0) + 1
@@ -1706,7 +1730,7 @@ local function buildTimingArt()
       end
       APP[a] = nil
     end
-    for b = 1, 5 do PAINT["m" .. mk(t[1] .. b)] = nil end
+    for b = 1, (t.n or 10) / 2 do PAINT["m" .. mk(t[1] .. math.floor(b))] = nil end
   end
 end
 
@@ -1769,7 +1793,7 @@ local function setup()
   cookAll()
   refreshButtons()
   local msg = fmt("ColorPick %s - SETUP terminé : %d groupe(s), %d commandes.\nImages 3.%d+ : %d / %d importées.  Apparences %d+ : %d / %d créées.",
-    CP_VERSION, #GROUPS, LOG.n, N.images, DIAG.img or 0, DIAG.imgn or 0, N.apparences, DIAG.app or 0, #COLKEYS * #MASKS + 1 + #TART * 10)
+    CP_VERSION, #GROUPS, LOG.n, N.images, DIAG.img or 0, DIAG.imgn or 0, N.apparences, DIAG.app or 0, #COLKEYS * #MASKS + 1 + NART)
   if LOG.err > 0 then
     msg = msg .. fmt("\n\n%d commande(s) refusée(s), par exemple :\n%s\n\n(attributs absents de certains projecteurs : sans conséquence)",
       LOG.err, table.concat(LOG.last, "\n"))
@@ -1827,11 +1851,11 @@ local NUMKEYS = {
   { "presets_couleur", "presets couleur (pool 4, 28)" }, { "presets_degrade", "presets dégradé (pool 4, 392)" },
   { "presets_fx", "presets FX couleur (pool 4, 392)" }, { "presets_dimmer", "presets dimmer (pool 1)" },
   { "seq_couleur", "séquences couleur" }, { "seq_dimmer", "séquences dimmer" }, { "seq_bump", "séquences bump" },
-  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (83)" }, { "apparences", "apparences (257)" }, { "images", "images (pool 3, 262)" },
+  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (83)" }, { "apparences", "apparences (261)" }, { "images", "images (pool 3, 266)" },
   { "layout_picker", "layout PICKER" }, { "layout_fx", "layout FX" },
   { "seq_gobo", "séquences gobo / beam / focus (60)" }, { "macros_gobo", "macros du layout GOBO (1140)" },
   { "layout_gobo", "layout GOBO" },
-  { "presets_live", "presets FX 1 / FX 2 / BUMP (pool 4, 3)" }, { "macros_fxcol", "macros COULEUR 1 / 2 / BUMP, fonds, timing (86)" },
+  { "presets_live", "presets FX 1 / FX 2 / BUMP (pool 4, 3)" }, { "macros_fxcol", "macros COULEUR 1 / 2 / BUMP, fonds, timing (89)" },
 }
 local GENKEYS = {
   { "general", "fade", "fondu des couleurs (s)" }, { "general", "delay", "vague de delay (s)" }, { "general", "pastel_blanc", "pastel : % de blanc" },
