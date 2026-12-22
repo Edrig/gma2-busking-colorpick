@@ -5,6 +5,8 @@
   moitié A, l'autre est transparente : la couleur B du groupe se voit derrière ;
 - cp_ring.png ... : masques génériques (noir hors du carré, transparent dedans), pour une
   couleur modifiée dans RÉGLAGES : la couleur vient alors du fond de l'apparence.
+- cp_tf / td / tg / tw_<1-4>.png : boutons de timing (icône en haut, valeur dessous), 1 éteint, 2 allumé ;
+  3 et 4 : pareil pour INPUT (calculatrice).
 m : 1 cadre, 2 plein, 3-4 dégradé (diagonale), 5-6 odd-even (moitié gauche).
 """
 from PIL import Image, ImageDraw
@@ -69,4 +71,53 @@ allc.update({'p' + k[1:]: tuple(round((v + (100 - v) * PASTEL) * 2.55) for v in 
 for key, rgb in allc.items():
     for m, (kind, filled) in enumerate(KINDS, 1):
         button(rgb, kind, filled, fade=key not in UI or key == 'white').save(os.path.join(OUT, f'cp_{key}_{m}.png'))
+
+# boutons de timing : fondu (rampe), delay (barres en escalier), groupes (points), wings (miroir)
+TIMING = {'tf': (255, 176, 32), 'td': (0, 205, 180), 'tg': (190, 120, 255), 'tw': (90, 150, 255)}
+def calc(d, u, c, hole, x, y, w, h):
+    """Calculatrice : écran et 3 x 3 touches découpés dans le boîtier."""
+    d.rounded_rectangle(u(x, y, x + w, y + h), w * 0.14 * SS, fill=c)
+    g = w * 0.13
+    d.rectangle(u(x + g, y + g, x + w - g, y + h * 0.31), fill=hole)
+    k = (w - 4 * g) / 3
+    top = y + h * 0.31 + g * 0.9
+    gy = (y + h - g - top - 3 * k) / 2 if y + h - g - top > 3 * k else g * 0.5
+    kh = (y + h - g - top - 2 * gy) / 3
+    for i in range(3):
+        for j in range(3):
+            d.rectangle(u(x + g + i * (k + g), top + j * (kh + gy), x + g + i * (k + g) + k, top + j * (kh + gy) + kh), fill=hole)
+
+def timing(kind, rgb, on, inp=False):
+    n = SIZE * SS
+    im = Image.new('RGBA', (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    u = lambda *v: [round(x * SS) for x in v]
+    dark = tuple(int(c * 0.14) + 10 for c in rgb) + (255,)
+    full = tuple(int(c * 0.55) for c in rgb) + (255,)
+    d.rounded_rectangle(u(3, 3, 125, 125), 30 * SS, fill=full if on else dark,
+                        outline=(255, 255, 255, 255) if on else tuple(int(c * 0.55) for c in rgb) + (255,), width=(6 if on else 3) * SS)
+    c = (255, 255, 255, 255) if on else tuple(rgb) + (255,)
+    if inp:
+        calc(d, u, c, full if on else dark, *((43, 14, 42, 54) if on else (36, 25, 56, 78)))
+    elif kind == 'tf':
+        d.polygon(u(28, 60, 100, 60, 100, 24), fill=c)
+    elif kind == 'td':
+        for i in range(4):
+            d.rounded_rectangle(u(26 + i * 13, 21 + i * 11, 63 + i * 13, 28 + i * 11), 3 * SS, fill=c)
+    elif kind == 'tg':
+        for i in range(4):
+            for j in range(2):
+                x, y = 28 + i * 20, 22 + j * 21
+                if (i + j) % 2 == 0:
+                    d.ellipse(u(x, y, x + 15, y + 15), fill=c)
+                else:
+                    d.ellipse(u(x, y, x + 15, y + 15), outline=c, width=3 * SS)
+    else:
+        d.rectangle(u(62, 20, 66, 62), fill=c)
+        d.polygon(u(55, 24, 55, 58, 26, 41), fill=c)
+        d.polygon(u(73, 24, 73, 58, 102, 41), fill=c)
+    return im.resize((SIZE, SIZE), Image.LANCZOS)
+for key, rgb in TIMING.items():
+    for m in (1, 2, 3, 4):
+        timing(key, rgb, m % 2 == 0, m > 2).save(os.path.join(OUT, f'cp_{key}_{m}.png'))
 print(len(os.listdir(OUT)), 'images')

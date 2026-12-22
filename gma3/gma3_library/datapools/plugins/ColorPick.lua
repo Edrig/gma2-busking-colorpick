@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.5.1"
+local CP_VERSION = "0.5.2"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -334,6 +334,11 @@ end
 -- l'apparence des titres est entre les couleurs et les pastels
 local function appNo(k, m) return N.apparences + (CIDX[k] - 1) * 6 + m - 1 + (CIDX[k] > NCOL and 1 or 0) end
 local function appTitle() return N.apparences + NCOL * 6 end
+-- boutons de timing : images et apparences à part, après celles des couleurs (4 par réglage : éteint, allumé, INPUT éteint, INPUT allumé)
+local TART = { { "TF", 255, 176, 32 }, { "TD", 0, 205, 180 }, { "TG", 190, 120, 255 }, { "TW", 90, 150, 255 } }
+local function appTiming(tp, m)
+  for i, t in ipairs(TART) do if t[1] == tp then return N.apparences + #COLKEYS * 6 + 1 + (i - 1) * 4 + m - 1 end end
+end
 
 -- looks (8 mémoires), gardés dans le show
 local LOOKS = {}
@@ -465,8 +470,8 @@ local function targets()
   end
   for _, k in ipairs(KEYS) do add("Macro " .. mk(k)) end
   for i = 0, 2 do add("Preset 4." .. (N.presets_live + i)) end
-  for i = 0, #COLKEYS * 6 do add("Appearance " .. (N.apparences + i)) end
-  for i = 0, 6 * (#COLKEYS + 1) - 1 do add("Image 3." .. (N.images + i)) end
+  for i = 0, #COLKEYS * 6 + #TART * 4 do add("Appearance " .. (N.apparences + i)) end
+  for i = 0, 6 * (#COLKEYS + 1) + #TART * 4 - 1 do add("Image 3." .. (N.images + i)) end
   add("Layout " .. N.layout_picker); add("Layout " .. N.layout_fx)
   for f in ipairs(FN) do
     if goboOn(f) then
@@ -862,7 +867,7 @@ local function keyText(k)
   if tp then
     ti = tonumber(ti)
     if ti < 5 then return tostring(TIMING[tp].vals[ti]) end
-    return "INPUT" .. (timingOn(tp) == 5 and "\n" .. fmt("%g", timingNow(tp)) or "")
+    return timingOn(tp) == 5 and fmt("%g", timingNow(tp)) or "" -- éteint : la calculatrice seule
   end
   if k == "A" then return "A" .. (g.a and ("\n" .. C[g.a][1]) or "")
   elseif k == "B" then return "B" .. (g.b and ("\n" .. C[g.b][1]) or "")
@@ -897,7 +902,7 @@ local function keyApp(k)
   local d = tonumber(k:match("^D(%d+)$") or "")
   if d then return ring("green", ST.delay == d) end
   local tp, ti = k:match("^(T[FDGW])(%d)$")
-  if tp then return ring((tp == "TF" or tp == "TD") and "green" or "cyan", timingOn(tp) == tonumber(ti)) end
+  if tp then return appTiming(tp, (ti == "5" and 3 or 1) + (timingOn(tp) == tonumber(ti) and 1 or 0)) end
   local l = tonumber(k:match("^L(%d+)$") or "")
   if l then return appNo("purple", LOOKS[l] and (ST.look == l and 6 or 2) or 1) end
   local fi = tonumber(k:match("^F(%d+)$") or "")
@@ -1046,6 +1051,8 @@ local function setElem(no, it, text)
     VisibilityObjectName = "Hidden", VisibilityID = "Hidden", VisibilityBorder = "Hidden", VisibilityBar = "Hidden",
     VisibilityIcon = "Hidden" }
   if it.lbl then P.CustomTextAlignmentH = "Center"; P.CustomTextSize = "14" end
+  -- timing : icône en haut du bouton, valeur en bas
+  if it.key:match("^T[FDGW]%d$") then P.CustomTextAlignmentV = "Bottom" end
   for k, v in pairs(P) do setp(ref, k, v) end
   PAINT["t" .. no .. "." .. it.e] = text
 end
@@ -1592,10 +1599,38 @@ for i = 1, 6 do
   end
 end
 
+-- images et apparences des boutons de timing
+local function buildTimingArt()
+  for i, t in ipairs(TART) do
+    for m = 1, 4 do
+      local img = N.images + 6 * (#COLKEYS + 1) + (i - 1) * 4 + m - 1
+      local a = appTiming(t[1], m)
+      DIAG.imgn = (DIAG.imgn or 0) + 1
+      local ok = importImage(img, fmt("cp_%s_%d.png", t[1]:lower(), m))
+      if ok then DIAG.img = (DIAG.img or 0) + 1 end
+      if newAppearance(a, fmt("CP %s %d", t[1], m)) then
+        DIAG.app = (DIAG.app or 0) + 1
+        -- sans image : carré de la même couleur
+        local f = m % 2 == 0 and 0.6 or 0.2
+        for p, v in pairs({ BackR = t[2] * f, BackG = t[3] * f, BackB = t[4] * f, BackAlpha = ok and 0 or 255 }) do
+          cmd('Set Appearance %d Property "%s" %d', a, p, math.floor(v))
+        end
+        if ok then
+          cmd("Assign Image 3.%d At Appearance %d", img, a)
+          cmd('Set Appearance %d Property "ImageMode" "Stretch"', a)
+        end
+      end
+      APP[a] = nil
+    end
+    for b = 1, 5 do PAINT["m" .. mk(t[1] .. b)] = nil end
+  end
+end
+
 -- nouvelles touches : crée les macros manquantes et refait les layouts, sans toucher aux séquences
 local function rebuildLayouts()
   local bad = conflicts()
   if #bad > 0 then warn("LAYOUTS arrêté, objets du show aux numéros réservés : " .. table.concat(bad, ", ", 1, math.min(#bad, 8))); return end
+  buildTimingArt()
   buildMacros(true)
   buildLayouts()
   refreshButtons()
@@ -1646,11 +1681,11 @@ local function setup()
   end
   log("images, apparences, macros, layouts…")
   PAINT = {}
-  buildImages(); buildAppearances(); buildMacros(); buildLayouts(); buildGobo()
+  buildImages(); buildAppearances(); buildTimingArt(); buildMacros(); buildLayouts(); buildGobo()
   cookAll()
   refreshButtons()
   local msg = fmt("ColorPick %s - SETUP terminé : %d groupe(s), %d commandes.\nImages 3.%d+ : %d / %d importées.  Apparences %d+ : %d / %d créées.",
-    CP_VERSION, #GROUPS, LOG.n, N.images, DIAG.img or 0, DIAG.imgn or 0, N.apparences, DIAG.app or 0, #COLKEYS * #MASKS + 1)
+    CP_VERSION, #GROUPS, LOG.n, N.images, DIAG.img or 0, DIAG.imgn or 0, N.apparences, DIAG.app or 0, #COLKEYS * #MASKS + 1 + #TART * 4)
   if LOG.err > 0 then
     msg = msg .. fmt("\n\n%d commande(s) refusée(s), par exemple :\n%s\n\n(attributs absents de certains projecteurs : sans conséquence)",
       LOG.err, table.concat(LOG.last, "\n"))
@@ -1708,7 +1743,7 @@ local NUMKEYS = {
   { "presets_couleur", "presets couleur (pool 4, 28)" }, { "presets_degrade", "presets dégradé (pool 4, 392)" },
   { "presets_fx", "presets FX couleur (pool 4, 392)" }, { "presets_dimmer", "presets dimmer (pool 1)" },
   { "seq_couleur", "séquences couleur" }, { "seq_dimmer", "séquences dimmer" }, { "seq_bump", "séquences bump" },
-  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (83)" }, { "apparences", "apparences (217)" }, { "images", "images (pool 3, 222)" },
+  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (83)" }, { "apparences", "apparences (233)" }, { "images", "images (pool 3, 238)" },
   { "layout_picker", "layout PICKER" }, { "layout_fx", "layout FX" },
   { "seq_gobo", "séquences gobo / beam / focus (60)" }, { "macros_gobo", "macros du layout GOBO (1140)" },
   { "layout_gobo", "layout GOBO" },
@@ -1964,6 +1999,7 @@ local function Main(display, arg)
     rebuildLayouts()
   elseif up == "IMAGES" then
     if rebuildImages() then
+      buildTimingArt()
       refreshButtons()
       log(fmt("IMAGES : %d images, %d apparences, %d commandes refusées", DIAG.img, DIAG.app, LOG.err))
     end
