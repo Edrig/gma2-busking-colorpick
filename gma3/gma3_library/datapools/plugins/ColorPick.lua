@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.7.2"
+local CP_VERSION = "0.8.0"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -169,10 +169,10 @@ local function q(s) return '"' .. tostring(s):gsub('"', "'") .. '"' end
 local ST = {}
 local function loadState()
   local s = GetVar(GlobalVars(), "ColorPick") or ""
-  ST = { sel = {}, g = {}, fxd = {}, fxc = {}, gb = {}, pend = {}, ab = "A", mode = "U", w = 0, pastel = false, fade = true,
+  ST = { sel = {}, g = {}, fxd = {}, fxc = {}, gb = {}, pend = {}, dy = {}, ab = "A", mode = "U", w = 0, pastel = false, fade = true,
     load = false, store = false, delay = 1, wings = 1, blocks = 1, lx = { 1, 1, 1 } }
   for k, v in tostring(s):gmatch("(%w+)=([^;]*)") do
-    if k == "sel" or k == "fxc" or k == "pend" then for g in v:gmatch("%d+") do ST[k][tonumber(g)] = true end
+    if k == "sel" or k == "fxc" or k == "pend" or k == "dy" then for g in v:gmatch("%d+") do ST[k][tonumber(g)] = true end
     elseif k == "fxd" then for g, c in v:gmatch("(%d+):(%d+)") do ST.fxd[tonumber(g)] = tonumber(c) end
     elseif k == "g" then
       for gi, a, b, m, w in v:gmatch("(%d+):(%d+):(%d+):(%a):(%d+)") do
@@ -194,11 +194,11 @@ local function stateStr()
   for gi, c in pairs(ST.fxd) do fxd[#fxd + 1] = gi .. ":" .. c end
   for k, c in pairs(ST.gb) do gb[#gb + 1] = k .. ":" .. c end
   local b = function(x) return x and "1" or "0" end
-  return fmt("mode=%s;w=%d;sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s;lx=%d:%d:%d;tf=%s;td=%s;tg=%d;tw=%d;tl=%s;fa=%s;fb=%s;dp=%s;fp=%s;rv=%d",
+  return fmt("mode=%s;w=%d;sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s;lx=%d:%d:%d;tf=%s;td=%s;tg=%d;tw=%d;tl=%s;fa=%s;fb=%s;dp=%s;fp=%s;rv=%d;dy=%s",
     ST.mode, ST.w or 0, set(ST.sel), table.concat(g, ","), set(ST.fxc), table.concat(fxd, ","), table.concat(gb, ","), set(ST.pend), ST.ab,
     b(ST.pastel), b(ST.fade), b(ST.load), b(ST.store), ST.delay, ST.wings, ST.blocks, tostring(ST.focus or ""), tostring(ST.look or ""),
     ST.lx[1] or 1, ST.lx[2] or 1, ST.lx[3] or 1, tostring(ST.tf or ""), tostring(ST.td or ""), ST.tg or 0, ST.tw or 0,
-    tostring(ST.tl or ""), tostring(ST.fa or ""), tostring(ST.fb or ""), ST.dp or "", ST.fp or "", ST.rv or 0)
+    tostring(ST.tl or ""), tostring(ST.fa or ""), tostring(ST.fb or ""), ST.dp or "", ST.fp or "", ST.rv or 0, set(ST.dy))
 end
 -- deux clics rapprochés tournent en même temps : chacun n'écrit que ce qu'il a changé
 local BASE = {}
@@ -922,7 +922,7 @@ local function keyText(k)
   end
   if k == "A" then return "A" .. (g.a and ("\n" .. C[g.a][1]) or "")
   elseif k == "B" then return "B" .. (g.b and ("\n" .. C[g.b][1]) or "")
-  elseif k == "WINGS" then return "WINGS " .. ((ST.w or 0) == 2 and "2" or "0")
+  elseif k == "WINGS" then return "WINGS " .. (ST.tw or 0)
   elseif k == "FADE" then return ST.fade and "FADE" or "CUT"
   elseif k == "DIRECT" then return ST.load and "LOAD" or "DIRECT"
   elseif k == "FXW" then return "WINGS " .. (CONFIG.fx.wings[ST.wings] or 0)
@@ -972,7 +972,7 @@ local function keyApp(k)
     local c = k == "A" and g.a or g.b
     return ring(c and colKey(c, GROUPS[f]) or "orange", ST.ab == k and (k == "A" or ST.mode ~= "U"))
   end
-  if k == "WINGS" then return ring("cyan", (ST.w or 0) == 2) end
+  if k == "WINGS" then return ring("cyan", (ST.tw or 0) >= 2) end
   if k == "FADE" then return ring("green", ST.fade) end
   if k == "PASTEL" then return ring("pink", ST.pastel) end
   if k == "DIRECT" then return ring("orange", ST.load) end
@@ -1046,7 +1046,7 @@ local function layoutRows(which)
     for _, k in ipairs({ false, "STORE", false, "HARMO" }) do l[#l + 1] = k end
     return {
       { "T_GROUPES", groups },
-      { "T_MODE", { "UNI", "DEG", "OE", false, "A", "B", "SWAP", "WINGS" } },
+      { "T_MODE", { "UNI", "DEG", "OE", false, "A", "B", "SWAP" } },
       -- même place que sur le layout « Color » du StartShow
       { "T_XFADE", { "TF1", "TF2", "TF3", "TF4", "TF5", { lbl = "T_XDELAY" }, "TD1", "TD2", "TD3", "TD4", "TD5", { lbl = "T_SENS" }, "TS1", "TS2" } },
       { "T_XGROUP", { "TG1", "TG2", "TG3", "TG4", "TG5", { lbl = "T_XWING" }, "TW1", "TW2", "TW3", "TW4", "TW5" } },
@@ -1343,14 +1343,19 @@ local function buildDyn(gi, g, grp, past)
   gridSpread(fx)
   local A, B = CONFIG.couleurs[g.a], CONFIG.couleurs[g.b]
   local d, dir = delaySec(), ST.delay or 1
-  local wings = (g.w or 0) == 2 or dir >= 4
+  -- XWING : le dégradé repart en miroir à chaque wing, comme le delay
+  local wings = math.max(ST.tw or 0, dir >= 4 and 2 or 1)
   for i = 1, n do
     cmd("ClearSelection")
     cmd(fx[i].ref)
     local p = fx[i].p
     local t
     if g.m == "O" then t = (fx[i].rank % 2 == 1) and 0 or 1
-    else t = wings and (1 - math.abs(2 * p - 1)) or p end
+    else
+      local k = math.min(math.floor(p * wings), wings - 1)
+      t = p * wings - k
+      if k % 2 == 1 then t = 1 - t end
+    end
     local c = { "", A[2] + (B[2] - A[2]) * t, A[3] + (B[3] - A[3]) * t, A[4] + (B[4] - A[4]) * t,
       (A[5] or 0) + ((B[5] or 0) - (A[5] or 0)) * t }
     setColor(grp, c, past)
@@ -1417,8 +1422,12 @@ local function buildDyn(gi, g, grp, past)
   local F = timingPts("TF")
   if F then spread("Fade", F) end
   local s = sColor(gi)
-  local okS = cmd("Store Sequence %d Cue %d /Overwrite /NoConfirmation", s, CUE_DYN)
-  cmd("Label Sequence %d Cue %d %s", s, CUE_DYN, q((g.m == "U" and "UNI " .. A[1] or (g.m == "O" and "ODD EVEN " or "DÉGRADÉ ") .. A[1] .. " > " .. B[1]) .. (past and " pastel" or "")))
+  -- réécrire la cue en cours changerait la sortie d'un coup, sans fade ni delay :
+  -- les cues 50 et 51 servent à tour de rôle
+  ST.dy[gi] = not ST.dy[gi] or nil
+  local cue = CUE_DYN + (ST.dy[gi] and 1 or 0)
+  local okS = cmd("Store Sequence %d Cue %d /Overwrite /NoConfirmation", s, cue)
+  cmd("Label Sequence %d Cue %d %s", s, cue, q((g.m == "U" and "UNI " .. A[1] or (g.m == "O" and "ODD EVEN " or "DÉGRADÉ ") .. A[1] .. " > " .. B[1]) .. (past and " pastel" or "")))
   previewOff()
   return okS
 end
@@ -1431,14 +1440,14 @@ local function applyGroup(gi)
   local past = ST.pastel and not grp.roue
   if (g.m or "U") == "U" or grp.roue or not g.b or g.b == g.a then
     if timingMulti() and not grp.roue and buildDyn(gi, { a = g.a, b = g.a, m = "U", w = 0 }, grp, past) then
-      go(s, CUE_DYN)
+      go(s, CUE_DYN + (ST.dy[gi] and 1 or 0))
       return
     end
     go(s, cueColor(g.a, past))
     return
   end
   if buildDyn(gi, g, grp, past) then
-    go(s, CUE_DYN)
+    go(s, CUE_DYN + (ST.dy[gi] and 1 or 0))
   else
     log("dégradé impossible sur " .. grp.label .. " (moins de 2 projecteurs ?) : couleur A")
     go(s, cueColor(g.a, past))
@@ -1498,7 +1507,7 @@ local function pickColor(n)
   local uni = ST.mode == "U"
   for _, gi in ipairs(sel) do
     local g = gstate(gi)
-    g.m, g.w = ST.mode, ST.w or 0
+    g.m, g.w = ST.mode, ST.tw or 0
     if uni or ST.ab == "A" then g.a = n end
     if uni or ST.ab == "B" then g.b = n end
     if not g.a then g.a = n end
@@ -1535,7 +1544,7 @@ local function harmo()
   else b = lo + ((a - lo) + (math.random(0, 1) == 0 and 1 or span - 1)) % span end
   for i, gi in ipairs(sel) do
     local g = gstate(gi)
-    g.m, g.w = m, ST.w or 0
+    g.m, g.w = m, ST.tw or 0
     if m == "U" then g.a = (i % 2 == 1) and a or b; g.b = g.a
     else g.a, g.b = a, b end
     ST.g[gi] = g
@@ -1556,16 +1565,6 @@ ACT.SWAP = function()
   if #list == 0 then for gi in ipairs(GROUPS) do local g = gstate(gi); if g.a and g.b and g.a ~= g.b then list[#list + 1] = gi end end end
   for _, gi in ipairs(list) do local g = gstate(gi); g.a, g.b = g.b, g.a end
   commit(list)
-end
-ACT.WINGS = function()
-  ST.w = (ST.w or 0) == 2 and 0 or 2
-  -- les groupes sélectionnés à deux couleurs suivent tout de suite
-  local t = {}
-  for _, gi in ipairs(selected()) do
-    local g = gstate(gi)
-    if g.a and g.m and g.m ~= "U" then g.w = ST.w; t[#t + 1] = gi end
-  end
-  commit(t)
 end
 -- delay : colonnes des cues couleur ; les cues 50 (DÉGRADÉ / ODD EVEN, valeurs par
 -- projecteur) sont recalculées avec le nouveau delay
@@ -1604,6 +1603,8 @@ local function setTiming(p, v, to, pts)
   applyDelay()
   commit(dynGroups())
 end
+-- ancien bouton WINGS (macro gardée) : XWING 0 / 2
+ACT.WINGS = function() setTiming("TW", (ST.tw or 0) == 2 and 0 or 2) end
 -- sens : inverse la vague ; sans vague, sert à la prochaine
 for i = 1, 2 do
   ACT["TS" .. i] = function()
@@ -1659,7 +1660,7 @@ for l = 1, 8 do
   ACT["L" .. l] = function()
     if ST.store then
       local snap = {}
-      for gi in ipairs(GROUPS) do local g = gstate(gi); if g.a then snap[gi] = { a = g.a, b = g.b, m = g.m, w = g.w } end end
+      for gi in ipairs(GROUPS) do local g = gstate(gi); if g.a then snap[gi] = { a = g.a, b = g.b, m = g.m, w = ST.tw or 0 } end end
       LOOKS[l] = { g = snap, pastel = ST.pastel, delay = ST.delay }
       ST.store = false
       saveLooks()
@@ -1673,7 +1674,12 @@ for l = 1, 8 do
       if GROUPS[gi] then ST.g[gi] = { a = s.a, b = s.b, m = s.m, w = s.w }; t[#t + 1] = gi end
     end
     ST.pastel = L.pastel
-    if L.delay and L.delay ~= ST.delay then ST.delay = L.delay; applyDelay() end
+    local tw = ST.tw or 0
+    for _, s in pairs(L.g) do tw = s.w or tw; break end
+    if (L.delay and L.delay ~= ST.delay) or tw ~= (ST.tw or 0) then
+      ST.delay, ST.tw = L.delay or ST.delay, tw
+      applyDelay()
+    end
     ST.look = l
     table.sort(t)
     commit(t)

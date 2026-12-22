@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.7.2, à tester
+ColorPick pour grandMA3 (2.5) - version 0.8.0, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -10,19 +10,19 @@ Principe
   pour tous les groupes.
 - Une séquence par groupe, "CP <groupe>" (3001, 3002...) : chaque cue est une recipe
   line « groupe + preset couleur ». Cues 1-14 = couleurs, 21-34 = pastel,
-  50 = dégradé / odd-even, 60 = FX couleur.
+  50 et 51 = dégradé / odd-even (à tour de rôle), 60 = FX couleur.
 - Une séquence dimmer par groupe, "CP DIM <groupe>" (3101...) : cue 1 = niveau,
   cues 11+ = FX DIM (phasers SIN, PULSE, ON-OFF, RAMP).
 - Retoucher un preset couleur, ou changer les projecteurs d'un groupe : la console
   recuit les cues toute seule. Pour forcer : Plugin "ColorPick" "COOK".
 - DÉGRADÉ / ODD EVEN : le plugin calcule la couleur de chaque projecteur du groupe
-  (sélectionné un par un dans le programmer Preview) et la stocke dans la cue 50 de
-  la séquence du groupe ; WINGS 2 = dégradé en miroir. Le dégradé suit la grille de
+  (sélectionné un par un dans le programmer Preview) et la stocke dans la cue 50 ou 51 de
+  la séquence du groupe ; XWING 2 = dégradé en miroir. Le dégradé suit la grille de
   sélection du groupe (axe X, ou Y si le groupe est vertical), trous compris ;
   ODD EVEN alterne A / B d'une colonne occupée de la grille à la suivante. Les cellules
   sans couleur (ex. Beam d'un Strike M) ne comptent pas. DELAY = colonnes DelayFromX/ToX des recipes
   (en dégradé / odd-even : « At Delay x Thru y » sur le groupe, étalé sur la grille ;
-  changer de delay recalcule les cues 50).
+  changer de delay recalcule ces cues).
 - PASTEL : le RGB part vers le blanc (pastel_rgb) et la voie blanche monte
   (pastel_blanc) ; cues 21-34.
 - Presets de paires créés à la première utilisation : dégradés 4.401+, FX 4.801+.
@@ -83,7 +83,6 @@ CP PICKER (31)
             chaque clic couleur. Le mode et les wings choisis partent avec le
             prochain clic couleur ; sélectionner un groupe reprend son mode.
             SWAP A/B : échange A et B (sans sélection : tous les groupes à 2 couleurs).
-            WINGS 0 / 2 : dégradé simple ou en miroir.
   XFADE     fondu des couleurs : 0, 1, 2, 3 s ou INPUT (0 = CUT).
   XDELAY    durée de la vague : 0, 1, 2, 3 s ou INPUT ; 0 = pas de vague.
   SENS      flèche gauche : la vague part de droite ; flèche droite : de gauche.
@@ -93,7 +92,7 @@ CP PICKER (31)
             0 Thru 2 Thru 0 (aller-retour : règle XWING), 0 Thru 1 Thru 3 (8 points
             au plus ; couleur alors calculée, un peu plus lente). « t » ou « > » = Thru.
   XGROUP    0, 2, 3, 4 ou INPUT : un projecteur sur n part ensemble.
-  XWING     0, 2, 4, 6 ou INPUT : vague en miroir (2 = centre / extérieur).
+  XWING     0, 2, 4, 6 ou INPUT : vague et dégradé en miroir (2 = centre / extérieur).
             Mêmes réglages que les layouts du StartShow.
   COULEUR   14 couleurs ; PASTEL ; DIRECT / LOAD : en LOAD les clics préparent,
             GO envoie tout d'un coup.
