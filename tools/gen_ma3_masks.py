@@ -1,7 +1,7 @@
 """Boutons carrés ColorPick grandMA3 (gma3_library/media/images).
 
 - cp_<couleur>_<m>.png : carré déjà en couleur, fond transparent (couleurs par défaut
-  et couleurs des boutons) ; pour les 14 couleurs et le blanc, m 3 à 6 n'ont que la
+  et couleurs des boutons ; cp_p<n> = couleur n en pastel) ; pour les couleurs et le blanc, m 3 à 6 n'ont que la
   moitié A, l'autre est transparente : la couleur B du groupe se voit derrière ;
 - cp_ring.png ... : masques génériques (noir hors du carré, transparent dedans), pour une
   couleur modifiée dans RÉGLAGES : la couleur vient alors du fond de l'apparence.
@@ -63,7 +63,10 @@ for (kind, filled), nm in zip(KINDS, NAMES):
     button(None, kind, filled, generic=True).save(os.path.join(OUT, nm))
 allc = {k: tuple(round(v * 2.55) for v in c) for k, c in COLORS.items()}
 allc.update(UI)
+# pastel : mélange vers le blanc, comme pastel_rgb (0.4) dans le plugin
+PASTEL = 0.4
+allc.update({'p' + k[1:]: tuple(round((v + (100 - v) * PASTEL) * 2.55) for v in c) for k, c in COLORS.items()})
 for key, rgb in allc.items():
     for m, (kind, filled) in enumerate(KINDS, 1):
-        button(rgb, kind, filled, fade=key in COLORS or key == 'white').save(os.path.join(OUT, f'cp_{key}_{m}.png'))
+        button(rgb, kind, filled, fade=key not in UI or key == 'white').save(os.path.join(OUT, f'cp_{key}_{m}.png'))
 print(len(os.listdir(OUT)), 'images')

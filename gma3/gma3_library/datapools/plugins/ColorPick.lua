@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.13"
+local CP_VERSION = "0.4.14"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -102,7 +102,7 @@ local CONFIG = {
     seq_bump        = 3201,  -- une séquence par bump
     groupes_bump    = 3001,  -- groupes créés pour les bumps en liste de projecteurs
     macros          = 3001,  -- boutons des layouts
-    apparences      = 3001,  -- 3001-3133
+    apparences      = 3001,  -- 3001-3217
     images          = 301,   -- pool Images 3.301-3.306 (masques des boutons carrés)
     layout_picker   = 31,
     layout_fx       = 32,
@@ -120,6 +120,7 @@ local fmt = string.format
 local NC = #CONFIG.couleurs
 local DEFCOL = {}
 for n, c in ipairs(CONFIG.couleurs) do DEFCOL[n] = { c[1], c[2], c[3], c[4] } end
+local DEFPASTEL = CONFIG.general.pastel_rgb
 local N = CONFIG.numeros
 local CUE_PASTEL, CUE_DYN, CUE_FX, CUE_DIM, CUE_FORM = 20, 50, 60, 1, 10
 
@@ -273,14 +274,24 @@ local UIC = {
 local COLKEYS, CIDX = {}, {}
 for n = 1, NC do COLKEYS[#COLKEYS + 1] = "c" .. n end
 for _, k in ipairs({ "white", "grey", "cyan", "orange", "green", "purple", "pink", "red" }) do COLKEYS[#COLKEYS + 1] = k end
+local NCOL = #COLKEYS
+-- p1 à p14 : les mêmes couleurs en pastel, après les autres (numéros existants gardés)
+for n = 1, NC do COLKEYS[#COLKEYS + 1] = "p" .. n end
 for i, k in ipairs(COLKEYS) do CIDX[k] = i end
 local function colRGB(k)
   local n = tonumber(k:match("^c(%d+)$") or "")
   if n then local c = CONFIG.couleurs[n]; return math.floor(c[2] * 2.55 + 0.5), math.floor(c[3] * 2.55 + 0.5), math.floor(c[4] * 2.55 + 0.5) end
+  n = tonumber(k:match("^p(%d+)$") or "")
+  if n then
+    local c, m = CONFIG.couleurs[n], CONFIG.general.pastel_rgb
+    local function mix(v) return math.floor((v + (100 - v) * m) * 2.55 + 0.5) end
+    return mix(c[2]), mix(c[3]), mix(c[4])
+  end
   return table.unpack(UIC[k])
 end
-local function appNo(k, m) return N.apparences + (CIDX[k] - 1) * 6 + m - 1 end
-local function appTitle() return N.apparences + #COLKEYS * 6 end
+-- l'apparence des titres est entre les couleurs et les pastels
+local function appNo(k, m) return N.apparences + (CIDX[k] - 1) * 6 + m - 1 + (CIDX[k] > NCOL and 1 or 0) end
+local function appTitle() return N.apparences + NCOL * 6 end
 
 -- looks (8 mémoires), gardés dans le show
 local LOOKS = {}
@@ -641,8 +652,9 @@ local function imgNo(m) return N.images + m - 1 end
 -- boutons déjà en couleur (cp_<couleur>_<m>.png) : couleurs par défaut et couleurs des boutons
 local function imgCol(k, m) return N.images + #MASKS + (CIDX[k] - 1) * #MASKS + m - 1 end
 local function defaultColor(k)
-  local n = tonumber(k:match("^c(%d+)$") or "")
+  local n = tonumber(k:match("^[cp](%d+)$") or "")
   if not n then return true end
+  if k:sub(1, 1) == "p" and CONFIG.general.pastel_rgb ~= DEFPASTEL then return false end
   local c, d = CONFIG.couleurs[n], DEFCOL[n]
   return d and c[2] == d[2] and c[3] == d[3] and c[4] == d[4]
 end
@@ -753,6 +765,11 @@ end
 
 -- remet les images et les apparences sans toucher aux séquences ni aux layouts
 local function rebuildImages()
+  local bad = conflicts()
+  if #bad > 0 then
+    warn("IMAGES arrêté, objets du show aux numéros réservés : " .. table.concat(bad, ", ", 1, math.min(#bad, 8)))
+    return false
+  end
   buildImages()
   buildAppearances()
   local old = PAINT
@@ -761,6 +778,7 @@ local function rebuildImages()
     local m = tonumber(k:match("^m(%d+)$") or "")
     if m then paint(m, tonumber(v)) else PAINT[k] = v end
   end
+  return true
 end
 
 local function macro(no, label, arg, a)
@@ -789,6 +807,8 @@ local function maskOf(m, on)
   return base + (on and 1 or 0)
 end
 local function ring(col, on) return appNo(col, on and 2 or 1) end
+-- couleur n, en pastel si PASTEL est actif (sauf un groupe à roue)
+local function colKey(n, grp) return (ST.pastel and not (grp and grp.roue) and "p" or "c") .. n end
 
 local function keyText(k)
   local C = CONFIG.couleurs
@@ -810,19 +830,19 @@ local function keyApp(k)
   local gi = tonumber(k:match("^G(%d+)$") or "")
   if gi then
     local s = gstate(gi)
-    return appNo(s.a and ("c" .. s.a) or "white", maskOf(s.m, ST.sel[gi]))
+    return appNo(s.a and colKey(s.a, GROUPS[gi]) or "white", maskOf(s.m, ST.sel[gi]))
   end
   local hi = tonumber(k:match("^H(%d+)$") or "")
   if hi then
     -- vu à travers le bouton du groupe, là où sa couleur A s'efface
     local s = gstate(hi)
-    if s.b and (s.m == "D" or s.m == "O") then return ring("c" .. s.b, ST.sel[hi]) end
+    if s.b and (s.m == "D" or s.m == "O") then return ring(colKey(s.b, GROUPS[hi]), ST.sel[hi]) end
     return appTitle()
   end
   local n = tonumber(k:match("^C(%d+)$") or "")
   if n then
     local cur = (ST.ab == "B" and ST.mode ~= "U") and g.b or g.a
-    return ring("c" .. n, f ~= nil and cur == n)
+    return ring(colKey(n), f ~= nil and cur == n)
   end
   local d = tonumber(k:match("^D(%d+)$") or "")
   if d then return ring("green", ST.delay == d) end
@@ -831,7 +851,7 @@ local function keyApp(k)
   local fi = tonumber(k:match("^F(%d+)$") or "")
   if fi then return ring("green", f ~= nil and ST.fxd[f] == fi) end
   local xp, xn = k:match("^([XYZ])(%d+)$")
-  if xp then return ring("c" .. xn, ST.lx[({ X = 1, Y = 2, Z = 3 })[xp]] == tonumber(xn)) end
+  if xp then return ring(colKey(xn), ST.lx[({ X = 1, Y = 2, Z = 3 })[xp]] == tonumber(xn)) end
   if k:sub(1, 2) == "T_" then return appTitle() end
   if k == "ALL" or k == "NONE" or k == "SWAP" or k == "XSWAP" then return ring("grey", true) end
   if k == "UNI" or k == "DEG" or k == "OE" then
@@ -840,7 +860,7 @@ local function keyApp(k)
   end
   if k == "A" or k == "B" then
     local c = k == "A" and g.a or g.b
-    return ring(c and ("c" .. c) or "orange", ST.ab == k and (k == "A" or ST.mode ~= "U"))
+    return ring(c and colKey(c, GROUPS[f]) or "orange", ST.ab == k and (k == "A" or ST.mode ~= "U"))
   end
   if k == "WINGS" then return ring("cyan", (ST.w or 0) == 2) end
   if k == "FADE" then return ring("green", ST.fade) end
@@ -1556,7 +1576,7 @@ local NUMKEYS = {
   { "presets_couleur", "presets couleur (pool 4, 28)" }, { "presets_degrade", "presets dégradé (pool 4, 392)" },
   { "presets_fx", "presets FX couleur (pool 4, 392)" }, { "presets_dimmer", "presets dimmer (pool 1)" },
   { "seq_couleur", "séquences couleur" }, { "seq_dimmer", "séquences dimmer" }, { "seq_bump", "séquences bump" },
-  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (83)" }, { "apparences", "apparences (133)" }, { "images", "images (pool 3, 138)" },
+  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (83)" }, { "apparences", "apparences (217)" }, { "images", "images (pool 3, 222)" },
   { "layout_picker", "layout PICKER" }, { "layout_fx", "layout FX" },
   { "seq_gobo", "séquences gobo / beam / focus (60)" }, { "macros_gobo", "macros du layout GOBO (1140)" },
   { "layout_gobo", "layout GOBO" },
@@ -1808,9 +1828,10 @@ local function Main(display, arg)
   elseif up == "COOK" then
     cookAll()
   elseif up == "IMAGES" then
-    rebuildImages()
-    refreshButtons()
-    log(fmt("IMAGES : %d images, %d apparences, %d commandes refusées", DIAG.img, DIAG.app, LOG.err))
+    if rebuildImages() then
+      refreshButtons()
+      log(fmt("IMAGES : %d images, %d apparences, %d commandes refusées", DIAG.img, DIAG.app, LOG.err))
+    end
   else
     local gi = tonumber(up:match("^G(%d+)$") or "")
     local n = tonumber(up:match("^C(%d+)$") or "")
