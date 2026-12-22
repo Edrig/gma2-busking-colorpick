@@ -1,6 +1,7 @@
 #!/bin/sh
 # Installe le serveur MCP gma3 (github.com/bdstark/gma3-mcp) dans ~/gma3-mcp pour que Claude Code,
 # lancé dans ce dépôt, pilote grandMA3 onPC (.mcp.json du dépôt). macOS ou Linux, Node.js 24+.
+# Windows : tools/setup-gma3-mcp.ps1
 set -e
 DIR="$HOME/gma3-mcp"
 command -v node >/dev/null || { echo "Node.js 24 ou plus récent est nécessaire (https://nodejs.org)"; exit 1; }
