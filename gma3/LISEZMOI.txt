@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.7.1, à tester
+ColorPick pour grandMA3 (2.5) - version 0.7.2, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /

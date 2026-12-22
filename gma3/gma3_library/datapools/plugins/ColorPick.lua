@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.7.1"
+local CP_VERSION = "0.7.2"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -1234,9 +1234,12 @@ end
 
 local function cookSeq(s) cmd("Cook Sequence %d /Merge", s) end
 local function go(s, c)
-  -- fondu en plage : il est dans les cues, un « Fade » l'écraserait
-  if ST.fade and ST.tf and not ST.fb then cmd("Goto Sequence %d Cue %d Fade %g", s, c, ST.tf)
-  elseif ST.fade then cmd("Goto Sequence %d Cue %d", s, c) else cmd("Goto Sequence %d Cue %d Fade 0", s, c) end
+  -- le fondu est écrit dans la cue : un « Fade » dans le Goto remplace tout le timing
+  -- de la cue, delay compris. Fondu en plage : il est déjà dans les valeurs.
+  if not (ST.fade and ST.fb) then
+    setp(fmt("Sequence %d Cue %d Part 0", s, c), "CueInFade", ST.fade and (ST.tf or CONFIG.general.fade) or 0)
+  end
+  cmd("Goto Sequence %d Cue %d", s, c)
 end
 
 local function startFx(gi)
