@@ -5,11 +5,11 @@
   moitié A, l'autre est transparente : la couleur B du groupe se voit derrière ;
 - cp_ring.png ... : masques génériques (noir hors du carré, transparent dedans), pour une
   couleur modifiée dans RÉGLAGES : la couleur vient alors du fond de l'apparence.
-- cp_tf / td / tg / tw_<1-4>.png : boutons de timing (icône en haut, valeur dessous), 1 éteint, 2 allumé ;
-  3 et 4 : pareil pour INPUT (calculatrice).
+- cp_tf / td / tg / tw_<1-10>.png : boutons de timing (icône et valeur dessinées), éteint puis allumé pour
+  chacune des 4 valeurs ; 9 et 10 : INPUT (calculatrice).
 m : 1 cadre, 2 plein, 3-4 dégradé (diagonale), 5-6 odd-even (moitié gauche).
 """
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 import os
 
 SIZE, SS = 128, 4
@@ -87,37 +87,62 @@ def calc(d, u, c, hole, x, y, w, h):
         for j in range(3):
             d.rectangle(u(x + g + i * (k + g), top + j * (kh + gy), x + g + i * (k + g) + k, top + j * (kh + gy) + kh), fill=hole)
 
-def timing(kind, rgb, on, inp=False):
+VALUES = {'tf': (0, 1, 2, 3), 'td': (0, 1, 2, 3), 'tg': (0, 2, 3, 4), 'tw': (0, 2, 4, 6)}
+def font(size):
+    for nm in ('arialbd.ttf', 'DejaVuSans-Bold.ttf'):
+        try:
+            return ImageFont.truetype(nm, size * SS)
+        except OSError:
+            pass
+    raise SystemExit('police Arial ou DejaVu introuvable')
+
+def timing(kind, rgb, on, val):
+    """val : valeur dessinée dans le bouton ; None = INPUT (calculatrice)."""
     n = SIZE * SS
     im = Image.new('RGBA', (n, n), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     u = lambda *v: [round(x * SS) for x in v]
     dark = tuple(int(c * 0.14) + 10 for c in rgb) + (255,)
     full = tuple(int(c * 0.55) for c in rgb) + (255,)
-    d.rounded_rectangle(u(3, 3, 125, 125), 30 * SS, fill=full if on else dark,
-                        outline=(255, 255, 255, 255) if on else tuple(int(c * 0.55) for c in rgb) + (255,), width=(6 if on else 3) * SS)
+    bg = full if on else dark
+    d.rounded_rectangle(u(3, 3, 125, 125), 30 * SS, fill=bg,
+                        outline=(255, 255, 255, 255) if on else full, width=(6 if on else 3) * SS)
     c = (255, 255, 255, 255) if on else tuple(rgb) + (255,)
-    if inp:
-        calc(d, u, c, full if on else dark, *((43, 14, 42, 54) if on else (36, 25, 56, 78)))
-    elif kind == 'tf':
-        d.polygon(u(28, 60, 100, 60, 100, 24), fill=c)
-    elif kind == 'td':
-        for i in range(4):
-            d.rounded_rectangle(u(26 + i * 13, 21 + i * 11, 63 + i * 13, 28 + i * 11), 3 * SS, fill=c)
-    elif kind == 'tg':
-        for i in range(4):
-            for j in range(2):
-                x, y = 28 + i * 20, 22 + j * 21
-                if (i + j) % 2 == 0:
-                    d.ellipse(u(x, y, x + 15, y + 15), fill=c)
-                else:
-                    d.ellipse(u(x, y, x + 15, y + 15), outline=c, width=3 * SS)
+    soft = tuple((x + y) // 2 for x, y in zip(c, bg))
+    if val is None:
+        calc(d, u, c, bg, *((43, 14, 42, 54) if on else (36, 25, 56, 78)))
     else:
-        d.rectangle(u(62, 20, 66, 62), fill=c)
-        d.polygon(u(55, 24, 55, 58, 26, 41), fill=c)
-        d.polygon(u(73, 24, 73, 58, 102, 41), fill=c)
+        if kind == 'tf':      # rampe de plus en plus longue ; 0 = marche (CUT)
+            x = 34 + 20 * val
+            d.polygon(u(24, 50, x, 20, 104, 20, 104, 50) if val else u(64, 50, 64, 20, 104, 20, 104, 50), fill=c)
+            if not val:
+                d.rectangle(u(24, 46, 64, 50), fill=c)
+        elif kind == 'td':    # départs de plus en plus décalés ; 0 = tous ensemble
+            for i in range(4):
+                x = 28 + i * 5 * val
+                d.rounded_rectangle(u(x, 18 + i * 9, x + (27 if val else 72), 24 + i * 9), 3 * SS, fill=c)
+        elif kind == 'tg':    # un projecteur sur n en plein ; 0 = tous
+            for i in range(8):
+                x, y = 27 + (i % 4) * 20, 17 + (i // 4) * 19
+                box = u(x, y, x + 14, y + 14)
+                if not val or i % val == 0:
+                    d.ellipse(box, fill=c)
+                else:
+                    d.ellipse(box, outline=soft, width=3 * SS)
+        else:                 # sens de la vague : une flèche par wing, en miroir
+            k = max(val, 1)
+            w = 84 / k
+            for i in range(k):
+                x0, x1 = 22 + i * w + 1.5, 22 + (i + 1) * w - 1.5
+                if k == 1:
+                    x0, x1 = 40, 88
+                a, b = (x0, x1) if i % 2 == 0 else (x1, x0)
+                d.polygon(u(a, 18, a, 50, b, 34), fill=c)
+        d.text((64 * SS, 85 * SS), str(val), font=font(58), anchor='mm', fill=(255, 255, 255, 255))
     return im.resize((SIZE, SIZE), Image.LANCZOS)
+# m = 2 x rang - 1 (éteint) ou 2 x rang (allumé) ; rangs 1 à 4 = valeurs, 5 = INPUT
 for key, rgb in TIMING.items():
-    for m in (1, 2, 3, 4):
-        timing(key, rgb, m % 2 == 0, m > 2).save(os.path.join(OUT, f'cp_{key}_{m}.png'))
+    for i, val in enumerate(VALUES[key] + (None,)):
+        for on in (False, True):
+            timing(key, rgb, on, val).save(os.path.join(OUT, f'cp_{key}_{2 * i + 1 + on}.png'))
 print(len(os.listdir(OUT)), 'images')
