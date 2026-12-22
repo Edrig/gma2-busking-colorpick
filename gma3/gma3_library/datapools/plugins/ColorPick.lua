@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.12"
+local CP_VERSION = "0.4.13"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -635,7 +635,7 @@ end
 -------------------------------------------------------------------------------
 -- masques carrés (gma3_library/media/images) : la couleur de fond de l'apparence
 -- se voit à travers ; 1 cadre, 2 plein, 3-4 dégradé
--- (moitié gauche A, moitié droite transparente), 5-6 odd-even (coupé en diagonale)
+-- (coupé en diagonale : A, puis transparent), 5-6 odd-even (moitié gauche A, droite transparente)
 local MASKS = { "cp_ring.png", "cp_disc.png", "cp_ring_deg.png", "cp_disc_deg.png", "cp_ring_oe.png", "cp_disc_oe.png" }
 local function imgNo(m) return N.images + m - 1 end
 -- boutons déjà en couleur (cp_<couleur>_<m>.png) : couleurs par défaut et couleurs des boutons

@@ -5,7 +5,7 @@
   moitié A, l'autre est transparente : la couleur B du groupe se voit derrière ;
 - cp_ring.png ... : masques génériques (noir hors du carré, transparent dedans), pour une
   couleur modifiée dans RÉGLAGES : la couleur vient alors du fond de l'apparence.
-m : 1 cadre, 2 plein, 3-4 dégradé (moitié gauche), 5-6 odd-even (diagonale).
+m : 1 cadre, 2 plein, 3-4 dégradé (diagonale), 5-6 odd-even (moitié gauche).
 """
 from PIL import Image, ImageDraw
 import os
@@ -26,8 +26,8 @@ def shade(kind, x, y, n):
     return 0.75 if other_half(kind, x, y, n) else 0
 
 def other_half(kind, x, y, n):
-    """Le point est-il dans la moitié B ? deg : moitié droite ; oe : sous la diagonale."""
-    return (kind == 'deg' and x >= n // 2) or (kind == 'oe' and x + y >= n)
+    """Le point est-il dans la moitié B ? deg : sous la diagonale ; oe : moitié droite."""
+    return (kind == 'oe' and x >= n // 2) or (kind == 'deg' and x + y >= n)
 
 def button(rgb, kind, filled, generic=False, fade=False):
     n = SIZE * SS
