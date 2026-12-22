@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.7.0"
+local CP_VERSION = "0.7.1"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -1089,7 +1089,7 @@ local function placeRows(rows)
         -- groupe : carré de fond (couleur B) posé avant, donc derrière le bouton
         local gi = k:match("^G(%d+)$")
         if gi then items[#items + 1] = { key = "H" .. gi, x = x, y = y, w = S, h = S, text = "" } end
-        items[#items + 1] = { key = k, x = x, y = y, w = S, h = S }
+        items[#items + 1] = { key = k, x = x, y = y, w = S, h = S, text = k:match("^TS%d$") and "" or nil } -- flèches : icône seule
         x = x + S + GAP
       end
     end
