@@ -170,6 +170,11 @@ recipes.
 Installation : copier `gma3/gma3_library` dans `C:\ProgramData\MALightingTechnology\` (onPC Windows),
 `~/MALightingTechnology/` (onPC macOS) ou à la racine d'une clé USB. Importer ensuite `ColorPick` dans le pool Plugins et le lancer.
 
+Pour tester avec Claude Code sur l'onPC, le dépôt déclare le serveur MCP
+[gma3-mcp](https://github.com/bdstark/gma3-mcp) dans `.mcp.json`. Il s'installe avec
+`sh tools/setup-gma3-mcp.sh`, qui le met dans `~/gma3-mcp` et donne les deux commandes à taper dans
+l'onPC. Il faut Node.js 24 ou plus récent.
+
 ## Contenu du dépôt
 
 | Dossier / fichier | |
@@ -185,6 +190,7 @@ Installation : copier `gma3/gma3_library` dans `C:\ProgramData\MALightingTechnol
 | `LISEZMOI.txt` | mode d'emploi détaillé |
 | `gma3/` | version grandMA3 : `gma3_library/datapools/plugins/ColorPick.{xml,lua}`, masques `gma3_library/media/images/cp_*.png`, `LISEZMOI.txt` |
 | `tools/gen_ma3_masks.py` | génère les masques des boutons ronds MA3 |
+| `tools/setup-gma3-mcp.sh`, `.mcp.json` | serveur MCP gma3 pour tester avec Claude Code sur l'onPC |
 
 ## Développement
 

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "gma3": {
+      "command": "node",
+      "args": ["${HOME}/gma3-mcp/dist/index.js"],
+      "env": { "GMA3_BRIDGE_PORT": "${GMA3_BRIDGE_PORT:-9800}" }
+    }
+  }
+}
