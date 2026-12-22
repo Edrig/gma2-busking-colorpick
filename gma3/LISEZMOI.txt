@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.5.3, à tester
+ColorPick pour grandMA3 (2.5) - version 0.6.1, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -89,6 +89,9 @@ CP PICKER (31)
   XFADE     fondu des couleurs : 0, 1, 2, 3 s ou INPUT (0 = CUT).
   XDELAY    durée de la vague : 0, 1, 2, 3 s ou INPUT ; 0 = AUCUN, et une durée
             sans direction choisie part en G > D.
+  INPUT     XFADE et XDELAY prennent une valeur ou une plage : 1.5, 0 Thru 2,
+            0 Thru 2 Thru 0 (aller-retour : règle XWING), 0 Thru 1 Thru 3 (8 points
+            au plus ; couleur alors calculée, un peu plus lente). « t » ou « > » = Thru.
   XGROUP    0, 2, 3, 4 ou INPUT : un projecteur sur n part ensemble.
   XWING     0, 2, 4, 6 ou INPUT : vague en miroir (C > EXT / EXT > C : 2 au moins).
             Mêmes réglages que les layouts du StartShow.

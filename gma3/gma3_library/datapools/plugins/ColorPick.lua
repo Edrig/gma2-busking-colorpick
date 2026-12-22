@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.5.3"
+local CP_VERSION = "0.6.1"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -180,6 +180,7 @@ local function loadState()
       end
     elseif k == "gb" then for f, r, c in v:gmatch("(%d+):(%d+):(%d+)") do ST.gb[f .. ":" .. r] = tonumber(c) end
     elseif k == "pastel" or k == "fade" or k == "load" or k == "store" then ST[k] = v == "1"
+    elseif k == "dp" or k == "fp" then ST[k] = v ~= "" and v or nil
     elseif k == "ab" then ST.ab = v == "B" and "B" or "A"
     elseif k == "lx" then local i = 0; for c in v:gmatch("%d+") do i = i + 1; ST.lx[i] = tonumber(c) end
     elseif k == "mode" then ST.mode = (v == "D" or v == "O") and v or "U"
@@ -193,10 +194,11 @@ local function stateStr()
   for gi, c in pairs(ST.fxd) do fxd[#fxd + 1] = gi .. ":" .. c end
   for k, c in pairs(ST.gb) do gb[#gb + 1] = k .. ":" .. c end
   local b = function(x) return x and "1" or "0" end
-  return fmt("mode=%s;w=%d;sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s;lx=%d:%d:%d;tf=%s;td=%s;tg=%d;tw=%d",
+  return fmt("mode=%s;w=%d;sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s;lx=%d:%d:%d;tf=%s;td=%s;tg=%d;tw=%d;tl=%s;fa=%s;fb=%s;dp=%s;fp=%s",
     ST.mode, ST.w or 0, set(ST.sel), table.concat(g, ","), set(ST.fxc), table.concat(fxd, ","), table.concat(gb, ","), set(ST.pend), ST.ab,
     b(ST.pastel), b(ST.fade), b(ST.load), b(ST.store), ST.delay, ST.wings, ST.blocks, tostring(ST.focus or ""), tostring(ST.look or ""),
-    ST.lx[1] or 1, ST.lx[2] or 1, ST.lx[3] or 1, tostring(ST.tf or ""), tostring(ST.td or ""), ST.tg or 0, ST.tw or 0)
+    ST.lx[1] or 1, ST.lx[2] or 1, ST.lx[3] or 1, tostring(ST.tf or ""), tostring(ST.td or ""), ST.tg or 0, ST.tw or 0,
+    tostring(ST.tl or ""), tostring(ST.fa or ""), tostring(ST.fb or ""), ST.dp or "", ST.fp or "")
 end
 -- deux clics rapprochés tournent en même temps : chacun n'écrit que ce qu'il a changé
 local BASE = {}
@@ -292,8 +294,48 @@ local function timingNow(p)
   if p == "TD" then return (ST.delay or 1) == 1 and 0 or delaySec() end
   return (p == "TG" and ST.tg or p == "TW" and ST.tw) or 0
 end
+-- plage « x Thru y » en cours (saisie par INPUT) : delay tl > td, fondu fa > fb
+local function timingRange(p)
+  if p == "TF" and ST.fade and ST.fb then return ST.fa or 0, ST.fb end
+  if p == "TD" and (ST.delay or 1) > 1 and ST.tl then return ST.tl, ST.td or 0 end
+end
+-- tous les points de la plage (« x Thru y Thru z » : dp / fp), nil sans plage
+local function timingPts(p)
+  local a, b = timingRange(p)
+  if not a then return nil end
+  local l = p == "TF" and ST.fp or p == "TD" and ST.dp
+  if not l then return { a, b } end
+  local t = {}
+  for x in l:gmatch("[^:]+") do t[#t + 1] = tonumber(x) end
+  return t
+end
+-- plus de deux points : impossible dans une recipe, la couleur passe par la cue calculée
+local function timingMulti()
+  return #(timingPts("TD") or {}) > 2 or #(timingPts("TF") or {}) > 2
+end
+local function timingText(p, sep)
+  local t = timingPts(p)
+  if t then
+    for i, x in ipairs(t) do t[i] = fmt("%g", x) end
+    return table.concat(t, sep)
+  end
+  return fmt("%g", timingNow(p))
+end
+-- « 1.5 », « 0 Thru 2 », « 0 t 2 », « 0 > 2 », « 0 Thru 2 Thru 0 » : liste de nombres, ou nil
+local function parseTiming(t, max)
+  t = tostring(t):lower():gsub(",", "."):gsub("thru", "|"):gsub("à", "|"):gsub("[t>/%-]", "|")
+  local v = {}
+  for x in (t .. "|"):gmatch("([^|]*)|") do
+    local n = tonumber((x:gsub("%s+", "")))
+    if not n or n < 0 or n > max then return nil end
+    v[#v + 1] = n
+  end
+  if #v > 8 then return nil end
+  return v
+end
 -- bouton allumé : 1 à 4 = valeur fixe, 5 = INPUT
 local function timingOn(p)
+  if timingRange(p) then return 5 end
   local v = timingNow(p)
   for i, x in ipairs(TIMING[p].vals) do if x == v then return i end end
   return 5
@@ -619,11 +661,13 @@ end
 
 -- delay : AUCUN, G > D, D > G, C > EXT, EXT > C (ces deux-là en wings 2)
 local function dirCols(dir)
-  local d = delaySec()
-  local t = ({ { 0, 0 }, { 0, d }, { d, 0 }, { d, 0 }, { 0, d } })[dir or 1] or { 0, 0 }
+  local d, lo = delaySec(), ST.tl or 0
+  local t = ({ { 0, 0 }, { lo, d }, { d, lo }, { d, lo }, { lo, d } })[dir or 1] or { 0, 0 }
+  local fa, fb = timingRange("TF")
   local w = ST.tw or 0
   if (dir or 1) >= 4 and w < 2 then w = 2 end
-  return { DelayFromX = t[1], DelayToX = t[2], XWings = w, XGroup = ST.tg or 0 }
+  return { DelayFromX = t[1], DelayToX = t[2], XWings = w, XGroup = ST.tg or 0,
+    FadeFromX = fa or "None", FadeToX = fb or "None" }
 end
 
 -- la séquence est créée par le Store de sa première cue, puis nommée
@@ -866,7 +910,7 @@ local function keyText(k)
   local tp, ti = k:match("^(T[FDGW])(%d)$")
   if tp then
     -- la valeur est dessinée dans l'icône ; seul INPUT actif écrit la sienne
-    return ti == "5" and timingOn(tp) == 5 and fmt("%g", timingNow(tp)) or ""
+    return ti == "5" and timingOn(tp) == 5 and timingText(tp, ">") or ""
   end
   if k == "A" then return "A" .. (g.a and ("\n" .. C[g.a][1]) or "")
   elseif k == "B" then return "B" .. (g.b and ("\n" .. C[g.b][1]) or "")
@@ -1179,7 +1223,8 @@ end
 
 local function cookSeq(s) cmd("Cook Sequence %d /Merge", s) end
 local function go(s, c)
-  if ST.fade and ST.tf then cmd("Goto Sequence %d Cue %d Fade %g", s, c, ST.tf)
+  -- fondu en plage : il est dans les cues, un « Fade » l'écraserait
+  if ST.fade and ST.tf and not ST.fb then cmd("Goto Sequence %d Cue %d Fade %g", s, c, ST.tf)
   elseif ST.fade then cmd("Goto Sequence %d Cue %d", s, c) else cmd("Goto Sequence %d Cue %d Fade 0", s, c) end
 end
 
@@ -1300,17 +1345,17 @@ local function buildDyn(gi, g, grp, past)
   -- vague de delay : la console l'étale sur la grille du groupe (trous compris).
   -- Un « At Delay » nu ne vise que le dernier attribut nommé (W, absent de
   -- certains projecteurs) : le delay est donné attribut par attribut.
-  if dir > 1 and d > 0 then
-    -- comme les colonnes des recipes : de from à to, en miroir à chaque wing
-    local from, to = 0, d
-    if dir == 3 or dir == 4 then from, to = d, 0 end
+  local function spread(kind, P)
+    -- comme les colonnes des recipes : d'un bout à l'autre des points, en miroir à chaque wing
     local w, xg = ST.tw or 0, ST.tg or 0
     if dir >= 4 and w < 2 then w = 2 end
     w = math.max(w, 1)
-    local parts = {} -- { sélection (nil = tout le groupe), delay }
+    local parts = {} -- { sélection (nil = tout le groupe), temps }
     if xg < 2 then
       local pts = {}
-      for i = 0, w do pts[#pts + 1] = fmt("%g", i % 2 == 0 and from or to) end
+      for i = 1, w do
+        for j = i == 1 and 1 or 2, #P do pts[#pts + 1] = fmt("%g", i % 2 == 1 and P[j] or P[#P + 1 - j]) end
+      end
       parts[1] = { nil, table.concat(pts, " Thru ") }
     else
       -- XGROUP : un projecteur sur xg part ensemble
@@ -1326,7 +1371,11 @@ local function buildDyn(gi, g, grp, past)
         table.insert(sets[j], fx[i].ref)
       end
       for j = 0, xg - 1 do
-        if sets[j] then parts[#parts + 1] = { table.concat(sets[j], " + "), fmt("%g", from + (to - from) * j / (xg - 1)) } end
+        if sets[j] then
+          local x = (#P - 1) * j / (xg - 1)
+          local k = math.min(math.floor(x) + 1, #P - 1)
+          parts[#parts + 1] = { table.concat(sets[j], " + "), fmt("%g", P[k] + (P[k + 1] - P[k]) * (x - k + 1)) }
+        end
       end
     end
     local AT, CM = CONFIG.general.attributs, CONFIG.general.cmy or {}
@@ -1336,14 +1385,26 @@ local function buildDyn(gi, g, grp, past)
       for i = 1, 7 do
         local a = attrs[i]
         if a and not NOATTR[tostring(a) .. "@" .. tostring(grp.no)] then
-          cmd("Attribute %s At Delay %s", q(a), p[2])
+          cmd("Attribute %s At %s %s", q(a), kind, p[2])
         end
       end
     end
+    if parts[1][1] then cmd("ClearSelection"); cmd("Group %d", grp.no) end
   end
+  local P = timingPts("TD") or { 0, d }
+  if dir > 1 and math.max(table.unpack(P)) > 0 then
+    if dir == 3 or dir == 4 then
+      local R = {}
+      for i = #P, 1, -1 do R[#R + 1] = P[i] end
+      P = R
+    end
+    spread("Delay", P)
+  end
+  local F = timingPts("TF")
+  if F then spread("Fade", F) end
   local s = sColor(gi)
   local okS = cmd("Store Sequence %d Cue %d /Overwrite /NoConfirmation", s, CUE_DYN)
-  cmd("Label Sequence %d Cue %d %s", s, CUE_DYN, q((g.m == "O" and "ODD EVEN " or "DÉGRADÉ ") .. A[1] .. " > " .. B[1] .. (past and " pastel" or "")))
+  cmd("Label Sequence %d Cue %d %s", s, CUE_DYN, q((g.m == "U" and "UNI " .. A[1] or (g.m == "O" and "ODD EVEN " or "DÉGRADÉ ") .. A[1] .. " > " .. B[1]) .. (past and " pastel" or "")))
   previewOff()
   return okS
 end
@@ -1355,6 +1416,10 @@ local function applyGroup(gi)
   local s = sColor(gi)
   local past = ST.pastel and not grp.roue
   if (g.m or "U") == "U" or grp.roue or not g.b or g.b == g.a then
+    if timingMulti() and not grp.roue and buildDyn(gi, { a = g.a, b = g.a, m = "U", w = 0 }, grp, past) then
+      go(s, CUE_DYN)
+      return
+    end
     go(s, cueColor(g.a, past))
     return
   end
@@ -1498,16 +1563,24 @@ local function dynGroups()
   end
   return t
 end
-for d = 1, 5 do ACT["D" .. d] = function() ST.delay = d; if d > 1 and ST.td == 0 then ST.td = nil end; applyDelay(); commit(dynGroups()) end end
-ACT.FADE = function() ST.fade = not ST.fade end
+for d = 1, 5 do ACT["D" .. d] = function() ST.delay = d; if d > 1 and ST.td == 0 and not ST.tl then ST.td = nil end; applyDelay(); commit(dynGroups()) end end
+ACT.FADE = function()
+  ST.fade = not ST.fade
+  if ST.fb then saveState(); applyDelay(); commit(dynGroups()) end -- la plage est dans les cues
+end
 -- XFADE / XDELAY / XGROUP / XWING : valeur fixe, ou INPUT (fenêtre de saisie)
-local function setTiming(p, v)
+-- v : valeur ; to : fin de la plage « v Thru to » (XFADE, XDELAY) ; pts : tous les points s'il y en a plus de deux
+local function setTiming(p, v, to, pts)
   if p == "TF" then
-    ST.fade = v > 0
-    if v > 0 then ST.tf = v end
-    return
-  end
-  if p == "TD" then
+    local had = ST.fb ~= nil
+    ST.fa, ST.fb, ST.fp = to and v or nil, to, pts
+    ST.fade = to ~= nil or v > 0
+    if not to and v > 0 then ST.tf = v end
+    if not (to or had) then return end
+  elseif p == "TD" and to then
+    ST.tl, ST.td, ST.dp, ST.delay = v, to, pts, 2
+  elseif p == "TD" then
+    ST.tl, ST.dp = nil, nil
     -- 0 = pas de vague ; sinon G > D si aucune direction n'est choisie
     if v == 0 then ST.delay = 1 else ST.td = v; if (ST.delay or 1) == 1 then ST.delay = 2 end end
   elseif p == "TG" then ST.tg = v
@@ -1519,11 +1592,23 @@ end
 for p, T in pairs(TIMING) do
   for i, v in ipairs(T.vals) do ACT[p .. i] = function() setTiming(p, v) end end
   ACT[p .. 5] = function()
-    local t = TextInput("ColorPick : " .. T.title .. " (0 à " .. T.max .. ")", fmt("%g", timingNow(p)))
+    local t = TextInput("ColorPick : " .. T.title .. " (0 à " .. T.max .. (T.int and ")" or ", ou x Thru y)"), timingText(p, " Thru "))
     if not t then return end
-    local v = tonumber((tostring(t):gsub(",", ".")))
-    if not v or v < 0 or v > T.max then warn(T.title .. " : valeur refusée (" .. tostring(t) .. ")"); return end
-    setTiming(p, T.int and math.floor(v) or v)
+    local v = parseTiming(t, T.max)
+    if not v or (T.int and #v > 1) then
+      MessageBox({ title = "ColorPick : " .. T.title, message = "Valeur refusée : " .. tostring(t) ..
+        (T.int and "\n\nUn nombre de 0 à " .. T.max .. "." or "\n\nExemples : 1.5    0 Thru 2    0 Thru 1 Thru 3"),
+        commands = { { value = 1, name = "OK" } } })
+      return
+    end
+    if T.int then setTiming(p, math.floor(v[1])); return end
+    local flat = true
+    for i = 2, #v do if v[i] ~= v[1] then flat = false end end
+    if flat then setTiming(p, v[1]); return end
+    local back = #v > 2 -- aller-retour (0 Thru 2 Thru 0) : une wing par trajet, reste dans les recipes
+    for i = 3, #v do if v[i] ~= v[i - 2] then back = false end end
+    if back then ST.tw = #v - 1; setTiming(p, v[1], v[2]); return end
+    setTiming(p, v[1], v[#v], #v > 2 and table.concat(v, ":") or nil)
   end
 end
 ACT.PASTEL = function() ST.pastel = not ST.pastel; commit(lit()); writeLive({ 1, 2, 3 }) end
