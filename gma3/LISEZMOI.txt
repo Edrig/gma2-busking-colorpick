@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.4.14, à tester
+ColorPick pour grandMA3 (2.5) - version 0.5.1, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -29,7 +29,7 @@ Principe
 - Presets 4.329 "CP FX 1", 4.330 "CP FX 2", 4.331 "CP BUMP", en Universal (valables pour
   tout projecteur, même hors des groupes) : restockés en Preview (pastel suivi) à chaque clic des rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX.
   Le numéro reste le même : à utiliser comme valeurs basse / haute de tes phasers couleur et
-  comme couleur de tes executors de bump / strobe, qui suivent en direct. Macros 4241-4286 (4287-4302 : carrés de fond des groupes).
+  comme couleur de tes executors de bump / strobe, qui suivent en direct. Macros 4241-4286 (4287-4302 : carrés de fond des groupes, 4303-4326 : timing).
 - Tout ce que le plugin écrit dans le programmer se fait en Preview : rien ne sort
   et le programmer de l'opérateur n'est pas touché.
 
@@ -86,6 +86,12 @@ CP PICKER (31)
             WINGS 0 / 2 : dégradé simple ou en miroir.
   DELAY     AUCUN, G > D, D > G, C > EXT, EXT > C (vague de "delay" s ; les deux
             derniers passent la recipe line en wings 2). FADE / CUT.
+  XFADE     fondu des couleurs : 0, 1, 2, 3 s ou INPUT (0 = CUT).
+  XDELAY    durée de la vague : 0, 1, 2, 3 s ou INPUT ; 0 = AUCUN, et une durée
+            sans direction choisie part en G > D.
+  XGROUP    0, 2, 3, 4 ou INPUT : un projecteur sur n part ensemble.
+  XWING     0, 2, 4, 6 ou INPUT : vague en miroir (C > EXT / EXT > C : 2 au moins).
+            Mêmes réglages que les layouts du StartShow.
   COULEUR   14 couleurs ; PASTEL ; DIRECT / LOAD : en LOAD les clics préparent,
             GO envoie tout d'un coup.
   LOOKS     L1 à L8 : STORE puis Lx enregistre l'état (couleurs A/B, mode, wings de
@@ -116,6 +122,7 @@ le nom commence par "CP " sont refaits ; ceux des groupes retirés sont supprim�
 Limites grandMA3 : numéros de 1 à 9999 dans chaque pool (les pools s'agrandissent par
 blocs), 10 000 éléments par layout, 100 Mo pour tout le pool Images (les boutons : 1 Mo).
 Nouvelles images seulement : Plugin "ColorPick" "IMAGES" (séquences et layouts gardés).
+Nouvelles touches seulement : Plugin "ColorPick" "LAYOUTS" (séquences gardées).
 
 À vérifier au premier essai (pas encore testé sur une console)
 -------------------------------------------------------------
