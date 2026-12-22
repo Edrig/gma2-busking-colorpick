@@ -1,7 +1,8 @@
 """Boutons ronds ColorPick grandMA3 (gma3_library/media/images).
 
 - cp_<couleur>_<m>.png : rond déjà en couleur, fond transparent (couleurs par défaut
-  et couleurs des boutons) ;
+  et couleurs des boutons) ; pour les 14 couleurs et le blanc, m 3 à 6 s'effacent vers le
+  transparent : la couleur B du groupe se voit derrière ;
 - cp_ring.png ... : masques génériques (noir hors du rond, transparent dedans), pour une
   couleur modifiée dans RÉGLAGES : la couleur vient alors du fond de l'apparence.
 m : 1 anneau, 2 disque, 3 anneau dégradé, 4 disque dégradé, 5 anneau odd-even, 6 disque odd-even.
@@ -28,7 +29,7 @@ def shade(kind, x, y, n):
         return 0.75 if (x // (n // 6)) % 2 else 0
     return 0
 
-def button(rgb, kind, filled, generic=False):
+def button(rgb, kind, filled, generic=False, fade=False):
     n = SIZE * SS
     pad, ring = 4 * SS, 10 * SS
     circ = Image.new('L', (n, n), 0)
@@ -44,6 +45,11 @@ def button(rgb, kind, filled, generic=False):
                 continue
             if ip[x, y]:
                 px[x, y] = INNER + (255,)
+                continue
+            if fade and kind:
+                # dégradé complet A > transparent, ou bandes pleines / transparentes
+                a = 1 - (x - pad) / (n - 2 * pad) if kind == 'deg' else 1 - (x // (n // 6)) % 2
+                px[x, y] = tuple(rgb) + (int(255 * min(1, max(0, a))),)
                 continue
             k = shade(kind, x, y, n)
             if generic:
@@ -61,5 +67,5 @@ allc = {k: tuple(round(v * 2.55) for v in c) for k, c in COLORS.items()}
 allc.update(UI)
 for key, rgb in allc.items():
     for m, (kind, filled) in enumerate(KINDS, 1):
-        button(rgb, kind, filled).save(os.path.join(OUT, f'cp_{key}_{m}.png'))
+        button(rgb, kind, filled, fade=key in COLORS or key == 'white').save(os.path.join(OUT, f'cp_{key}_{m}.png'))
 print(len(os.listdir(OUT)), 'images')

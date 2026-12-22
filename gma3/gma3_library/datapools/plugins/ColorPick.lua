@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.4.10"
+local CP_VERSION = "0.4.11"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -108,7 +108,7 @@ local CONFIG = {
     seq_gobo        = 3301,  -- gobo 3301+, beam 3321+, focus 3341+ (une par groupe)
     macros_gobo     = 3101,  -- boutons du layout GOBO (3101-4240)
     layout_gobo     = 33,
-    macros_fxcol    = 4241,  -- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX (4241-4286)
+    macros_fxcol    = 4241,  -- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX, ronds de fond des groupes (4241-4302)
   },
 }
 
@@ -252,6 +252,13 @@ local XIDX, NX = {}, 0
 local function addXKey(k) KEYS[#KEYS + 1] = k; NX = NX + 1; XIDX[k] = NX end
 for _, p in ipairs({ "X", "Y", "Z" }) do for i = 1, NC do addXKey(p .. i) end end
 for _, k in ipairs({ "XSWAP", "T_FX1", "T_FX2", "T_BUMP" }) do addXKey(k) end
+-- H1 à H16 : rond de fond des groupes (couleur B), derrière le bouton G ; macro vide
+for i = 1, 16 do addXKey("H" .. i) end
+-- la touche existe-t-elle avec les réglages en cours (groupes, formes FX) ?
+local function keyUsed(k)
+  local gi, fi = tonumber(k:match("^[GH](%d+)$") or ""), tonumber(k:match("^F(%d+)$") or "")
+  return (not gi or GROUPS[gi] ~= nil) and (not fi or CONFIG.fx.formes[fi] ~= nil)
+end
 local function mk(k)
   if XIDX[k] then return N.macros_fxcol + XIDX[k] - 1 end
   return N.macros + KIDX[k] - 1
@@ -694,12 +701,18 @@ local function buildAppearances()
         -- rond déjà en couleur sur fond transparent ; sinon masque + couleur de fond
         local img = defaultColor(k) and obj("Image 3." .. imgCol(k, m)) and imgCol(k, m) or imgNo(m)
         local alpha = img == imgNo(m) and 255 or 0
+        -- couleur modifiée, dégradé / odd-even : rond blanc teinté, transparent côté B
+        local tint = m >= 3 and alpha == 255 and obj("Image 3." .. imgCol("white", m)) ~= nil
+        if tint then img, alpha = imgCol("white", m), 0 end
         for p, v in pairs({ BackR = r, BackG = g, BackB = b, BackAlpha = alpha }) do
           cmd('Set Appearance %d Property "%s" %d', a, p, v)
         end
         if obj("Image 3." .. img) then
           cmd("Assign Image 3.%d At Appearance %d", img, a)
           cmd('Set Appearance %d Property "ImageMode" "Stretch"', a)
+          if tint then
+            for p, v in pairs({ ImageR = r, ImageG = g, ImageB = b }) do cmd('Set Appearance %d Property "%s" %d', a, p, v) end
+          end
         end
       end
     end
@@ -777,6 +790,13 @@ local function keyApp(k)
     local s = gstate(gi)
     return appNo(s.a and ("c" .. s.a) or "white", maskOf(s.m, ST.sel[gi]))
   end
+  local hi = tonumber(k:match("^H(%d+)$") or "")
+  if hi then
+    -- vu à travers le bouton du groupe, là où sa couleur A s'efface
+    local s = gstate(hi)
+    if s.b and (s.m == "D" or s.m == "O") then return ring("c" .. s.b, ST.sel[hi]) end
+    return appTitle()
+  end
   local n = tonumber(k:match("^C(%d+)$") or "")
   if n then
     local cur = (ST.ab == "B" and ST.mode ~= "U") and g.b or g.a
@@ -826,6 +846,7 @@ local function label(k)
   if LABELS[k] then return LABELS[k] end
   local gi = tonumber(k:match("^G(%d+)$") or "")
   if gi then return GROUPS[gi] and GROUPS[gi].label or k end
+  if k:match("^H%d+$") then return "fond " .. k:sub(2) end
   local n = tonumber(k:match("^C(%d+)$") or k:match("^[XYZ](%d+)$") or "")
   if n then return CONFIG.couleurs[n][1] end
   local d = tonumber(k:match("^D(%d+)$") or "")
@@ -839,10 +860,9 @@ end
 
 local function buildMacros()
   for _, k in ipairs(KEYS) do
-    local gi = tonumber(k:match("^G(%d+)$") or "")
-    local fi = tonumber(k:match("^F(%d+)$") or "")
-    if (not gi or GROUPS[gi]) and (not fi or CONFIG.fx.formes[fi]) then
-      macro(mk(k), label(k):gsub("\n", " "), k:sub(1, 2) ~= "T_" and k or nil, keyApp(k))
+    if keyUsed(k) then
+      local vide = k:sub(1, 2) == "T_" or k:match("^H%d+$")
+      macro(mk(k), label(k):gsub("\n", " "), not vide and k or nil, keyApp(k))
     end
   end
 end
@@ -905,6 +925,9 @@ local function placeRows(rows)
         items[#items + 1] = { key = k.lbl, x = x, y = y, w = 90, h = S, lbl = true }
         x = x + 90 + GAP
       else
+        -- groupe : rond de fond (couleur B) posé avant, donc derrière le bouton
+        local gi = k:match("^G(%d+)$")
+        if gi then items[#items + 1] = { key = "H" .. gi, x = x, y = y, w = S, h = S, text = "" } end
         items[#items + 1] = { key = k, x = x, y = y, w = S, h = S }
         x = x + S + GAP
       end
@@ -933,7 +956,7 @@ local function buildLayout(which, title)
   cmd("Store Layout %d %s /NoConfirmation", no, q(title))
   for _, it in ipairs(placeRows(layoutRows(which))) do
     cmd("Assign Macro %d At Layout %d", mk(it.key), no)
-    setElem(no, it, label(it.key))
+    setElem(no, it, it.text or label(it.key))
   end
 end
 
@@ -945,9 +968,7 @@ end
 local DYN = { A = true, B = true, WINGS = true, FADE = true, DIRECT = true, FXW = true, FXB = true }
 local function refreshButtons()
   for _, k in ipairs(KEYS) do
-    local gi = tonumber(k:match("^G(%d+)$") or "")
-    local fi = tonumber(k:match("^F(%d+)$") or "")
-    if (not gi or GROUPS[gi]) and (not fi or CONFIG.fx.formes[fi]) and k:sub(1, 2) ~= "T_" then paint(mk(k), keyApp(k)) end
+    if keyUsed(k) and k:sub(1, 2) ~= "T_" then paint(mk(k), keyApp(k)) end
   end
   for _, which in ipairs({ "picker", "fx" }) do
     local no = layoutNo(which)
@@ -1081,6 +1102,27 @@ local function fixtureRef(idx)
   if okA and type(a) == "string" and a ~= "" then return a end
 end
 
+-- le projecteur (ou la cellule) a-t-il une couleur ? Les cellules sans couleur (ex. le Beam
+-- d'un Strike M) ne comptent pas dans le dégradé ni dans l'alternance odd-even
+local function hasColor(idx)
+  local want = {}
+  for _, t in ipairs({ CONFIG.general.attributs, CONFIG.general.cmy or {} }) do
+    for _, a in pairs(t) do want[a] = true end
+  end
+  local ok, uis = pcall(GetUIChannels, idx, false)
+  if not ok or type(uis) ~= "table" or #uis == 0 then return true end
+  for _, ui in ipairs(uis) do
+    if type(ui) ~= "number" then
+      local n = tonumber(prop(ui, "INDEX"))
+      ui = n and n - 1
+    end
+    local okA, a = pcall(GetAttributeByUIChannel, ui)
+    if not okA then return true end
+    if a and want[name(a)] then return true end
+  end
+  return false
+end
+
 -- projecteurs de la sélection : adresse et position dans la grille (x, y), les
 -- trous de la grille comptent dans la position
 local function selectionRefs()
@@ -1089,7 +1131,7 @@ local function selectionRefs()
   if not ok then idx = nil end
   while idx and #t < 1024 do
     local r = fixtureRef(idx)
-    if r then t[#t + 1] = { ref = r, x = tonumber(x) or #t, y = tonumber(y) or 0 } end
+    if r and hasColor(idx) then t[#t + 1] = { ref = r, x = tonumber(x) or #t, y = tonumber(y) or 0 } end
     local okN, nx, nxx, nxy = pcall(SelectionNext, idx)
     if okN then idx, x, y = nx, nxx, nxy else idx = nil end
   end
@@ -1388,10 +1430,15 @@ local function setup()
     return false
   end
   if not Confirm("ColorPick " .. CP_VERSION,
-    fmt("Créer / refaire les objets ColorPick pour %d groupe(s) ?\n\nPresets 4.%d-%d et 1.%d-%d, séquences %d+, %d+, macros %d+ et %d+, images 3.%d-%d, layouts %d et %d.\nSeuls les objets \"CP ...\" sont remplacés.",
+    fmt("Créer / refaire les objets ColorPick pour %d groupe(s) ?\n\nPresets 4.%d-%d et 1.%d-%d, séquences %d+, %d+, macros %d+ et %d+, images 3.%d-%d, layouts %d et %d.\nSeuls les objets \"CP ...\" sont remplacés (ceux des groupes retirés sont supprimés).",
       #GROUPS, pColor(1, false), N.presets_live + 2, N.presets_dimmer, N.presets_dimmer + #CONFIG.fx.formes,
       N.seq_couleur, N.seq_dimmer, N.macros, N.macros_fxcol, N.images, N.images + 5, N.layout_picker, N.layout_fx)) then return false end
   if not previewOn() then return false end
+  -- groupes retirés depuis le dernier SETUP : leurs séquences et leurs boutons "CP " partent
+  for gi = #GROUPS + 1, 16 do
+    wipe("Sequence " .. sColor(gi)); wipe("Sequence " .. sDim(gi))
+    wipe("Macro " .. mk("G" .. gi)); wipe("Macro " .. mk("H" .. gi))
+  end
   local steps = {
     { "presets couleur", buildColorPresets }, { "presets FX 1 / FX 2 / BUMP", function() writeLive({ 1, 2, 3 }, true) end },
     { "presets dimmer", buildDimmerPresets },
@@ -1475,7 +1522,7 @@ local NUMKEYS = {
   { "layout_picker", "layout PICKER" }, { "layout_fx", "layout FX" },
   { "seq_gobo", "séquences gobo / beam / focus (60)" }, { "macros_gobo", "macros du layout GOBO (1140)" },
   { "layout_gobo", "layout GOBO" },
-  { "presets_live", "presets FX 1 / FX 2 / BUMP (pool 4, 3)" }, { "macros_fxcol", "macros COULEUR 1 / 2 / BUMP (46)" },
+  { "presets_live", "presets FX 1 / FX 2 / BUMP (pool 4, 3)" }, { "macros_fxcol", "macros COULEUR 1 / 2 / BUMP, fonds (62)" },
 }
 local GENKEYS = {
   { "general", "fade", "fondu des couleurs (s)" }, { "general", "delay", "vague de delay (s)" }, { "general", "pastel_blanc", "pastel : % de blanc" },
@@ -1675,7 +1722,7 @@ local function reglages()
       bumps[#bumps + 1] = { nm, tonumber(gr) or gr, tonumber(val["bc_" .. i] or "") }
     end
   end
-  for _, k in ipairs(NUMKEYS) do CONFIG.numeros[k[1]] = math.floor(num("n_" .. k[1], 1, 99999, CONFIG.numeros[k[1]])) end
+  for _, k in ipairs(NUMKEYS) do CONFIG.numeros[k[1]] = math.floor(num("n_" .. k[1], 1, 9999, CONFIG.numeros[k[1]])) end
   if #groups > 0 and #groups <= 16 then replace(CONFIG.groupes, groups) end
   replace(CONFIG.bumps, bumps)
   saveCfg()
