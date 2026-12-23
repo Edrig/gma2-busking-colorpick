@@ -1,4 +1,4 @@
-ColorPick pour grandMA3 (2.5) - version 0.8.0, à tester
+ColorPick pour grandMA3 (2.5) - version 0.8.1, à tester
 =========================================================
 
 Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
@@ -44,7 +44,9 @@ Installation
 3. Lancer le plugin sans argument (clic dans le pool, ou Plugin "ColorPick") :
    la fenêtre RÉGLAGES s'ouvre.
 4. Choisir les groupes, régler, puis ENREGISTRER + SETUP.
-5. Layouts 31 "CP PICKER" et 32 "CP FX".
+5. Layouts 33 "CP PICKER" et 34 "CP FX".
+   Leurs boutons sont colorés dans le pool Layouts (apparences 6023 et 6024,
+   modifiables : SETUP garde ta couleur).
 
 Fenêtre RÉGLAGES
 ----------------
@@ -69,7 +71,7 @@ boutons carrés (cadre = pas actif, plein = actif). Les carrés sont des images
 déjà en couleur pour les 14 couleurs par défaut et les boutons ; une couleur
 modifiée dans RÉGLAGES utilise un masque et la couleur de fond de l'apparence.
 
-CP PICKER (31)
+CP PICKER (33)
   GROUPES   clic = sélectionne / désélectionne ; le bouton prend la couleur du
             groupe sur scène (plein = sélectionné ; en DÉGRADÉ, A et B coupés en
             diagonale ; en ODD EVEN, moitié A à gauche et moitié B à droite). Les images sont déjà en
@@ -102,13 +104,13 @@ CP PICKER (31)
             en UNI).
   SCÈNE     OFF (couleur des groupes sélectionnés), DIM, DIM OFF, RÉGLAGES.
 
-CP FX (32)
+CP FX (34)
   GROUPES ; COULEUR (A, B et les 14 couleurs) ; FX : FX COULEUR (phaser A/B du
   groupe), SIN, PULSE, ON-OFF, RAMP (dimmer), WINGS, BLOCKS, FX OFF ;
   COULEUR 1 / COULEUR 2 (presets 4.329 / 4.330, + SWAP 1/2) ; BUMP / STRB (preset 4.331) ;
   SCÈNE : DIM, DIM OFF, PASTEL (s'applique aussi aux trois presets). Vitesse des FX : speed master 1 (réglable dans RÉGLAGES).
 
-CP GOBO (33)
+CP GOBO (35)
   Une section GOBO, BEAM (iris, prisme), FOCUS / ZOOM ; une rangée par groupe
   (nom à gauche) et la rangée TOUS ; OFF puis un bouton par preset du show.
   Chaque groupe a une séquence par fonction ("CP GOBO <groupe>"... 3301+, 3321+,

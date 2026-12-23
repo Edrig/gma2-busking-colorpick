@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.8.0"
+local CP_VERSION = "0.8.1"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -104,11 +104,12 @@ local CONFIG = {
     macros          = 3001,  -- boutons des layouts
     apparences      = 3001,  -- 3001-3217
     images          = 301,   -- pool Images 3.301-3.306 (masques des boutons carrés)
-    layout_picker   = 31,
-    layout_fx       = 32,
+    layout_picker   = 33,
+    layout_fx       = 34,
     seq_gobo        = 3301,  -- gobo 3301+, beam 3321+, focus 3341+ (une par groupe)
     macros_gobo     = 3101,  -- boutons du layout GOBO (3101-4240)
-    layout_gobo     = 33,
+    layout_gobo     = 35,
+    apparences_layout = 6023, -- couleur des tuiles : 6023 CP PICKER, 6024 CP FX (gardées si elles existent)
     macros_fxcol    = 4241,  -- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX, carrés de fond des groupes, timing (4241-4329)
   },
 }
@@ -523,6 +524,7 @@ local function targets()
   for i = 0, #COLKEYS * 6 + NART do add("Appearance " .. (N.apparences + i)) end
   for i = 0, 6 * (#COLKEYS + 1) + NART - 1 do add("Image 3." .. (N.images + i)) end
   add("Layout " .. N.layout_picker); add("Layout " .. N.layout_fx)
+  add("Appearance " .. N.apparences_layout); add("Appearance " .. (N.apparences_layout + 1))
   for f in ipairs(FN) do
     if goboOn(f) then
       for r = 0, #GB.groups do
@@ -1113,6 +1115,23 @@ end
 
 local function layoutNo(which) return which == "picker" and N.layout_picker or N.layout_fx end
 
+-- couleur du bouton dans le pool Layouts, sans colorer le fond du layout
+local TILE = { picker = { 0, "CP Layout Picker", 214, 51, 138 }, fx = { 1, "CP Layout FX", 63, 165, 53 } }
+local function tileColor(which)
+  local t, no = TILE[which], layoutNo(which)
+  local a = N.apparences_layout + t[1]
+  local o = obj("Appearance " .. a)
+  if o and not ours(o) then return end
+  if not o then
+    if not newAppearance(a, t[2]) then return end
+    for p, v in pairs({ BackR = t[3], BackG = t[4], BackB = t[5], BackAlpha = 255 }) do
+      cmd('Set Appearance %d Property "%s" %d', a, p, v)
+    end
+  end
+  cmd("Assign Appearance %d At Layout %d", a, no)
+  cmd('Set Layout %d Property "CanvasAppearance" ""', no) -- Assign colore aussi le fond
+end
+
 local function buildLayout(which, title)
   local no = layoutNo(which)
   wipe("Layout " .. no)
@@ -1121,6 +1140,7 @@ local function buildLayout(which, title)
     cmd("Assign Macro %d At Layout %d", mk(it.key), no)
     setElem(no, it, it.text or label(it.key))
   end
+  tileColor(which)
 end
 
 local function buildLayouts()
