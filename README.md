@@ -189,7 +189,7 @@ Pour tester avec Claude Code sur l'onPC, le dépôt déclare le serveur MCP
 | `VERSION` | numéro de version (semver) |
 | `docs/screenshots/` | captures et rendus des layouts 20 à 23 |
 | `LISEZMOI.txt` | mode d'emploi détaillé |
-| `gma3/` | version grandMA3 : `gma3_library/datapools/plugins/ColorPick.{xml,lua}`, masques `gma3_library/media/images/cp_*.png`, `LISEZMOI.txt` |
+| `gma3/` | version grandMA3 : `gma3_library/datapools/plugins/ColorPick.{xml,lua}`, `CPGrilles.{xml,lua}` (grilles des groupes sol refaites depuis les positions 3D), masques `gma3_library/media/images/cp_*.png`, `LISEZMOI.txt` |
 | `tools/gen_ma3_masks.py` | génère les images des boutons carrés MA3 |
 | `tools/setup-gma3-mcp.sh` / `.ps1`, `tools/gma3-mcp.mjs`, `.mcp.json` | serveur MCP gma3 pour tester avec Claude Code sur l'onPC |
 

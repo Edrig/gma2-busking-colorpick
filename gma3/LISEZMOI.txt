@@ -135,3 +135,26 @@ Nouvelles touches seulement : Plugin "ColorPick" "LAYOUTS" (séquences gardées)
   prennent les valeurs RGB/CMY s'ils les ont.
 - Le journal du plugin (System Monitor) liste les commandes refusées : envoie-le
   s'il y en a.
+
+CP Grilles (plugin séparé, version 0.1.0, APPLY pas encore testé sur une console)
+--------------------------------------------------------------------------------
+Refait la grille de sélection des groupes sol à partir des positions 3D du patch, par
+exemple après l'import d'un MVR : Painte Sol (2), LB Sol (5), Quad Sol (7), Svoboda (11,
+29, 47, 30), Sunstrip (9), et leurs groupes Even / Odd / tiers / Linear.
+  Plugin "CP Grilles"                  aperçu : n'écrit rien (la fenêtre se ferme après 1 min,
+                                       le détail avant / après est dans le System Monitor)
+  Plugin "CP Grilles" "APPLY"          écrit, après confirmation
+  Plugin "CP Grilles" "APPLY LB QUAD"  seulement ces familles (PAINTE, LB, QUAD, SVOBODA,
+                                       SUNSTRIP) ; marche aussi avec PREVIEW
+  Plugin "CP Grilles" "RESTORE"        remet les grilles d'avant le dernier APPLY
+- X = jardin vers cour, Y = du fond vers le public, une case = 50 cm (« pas »), les écarts
+  réels sont gardés. Svoboda et Sunstrip : une case = l'écart entre deux lampes, et l'ordre
+  des lampes suit la rotation de l'appareil.
+- Un groupe garde son numéro, son nom et ses projecteurs ; seule la grille change. Les
+  groupes Even / Odd / tiers sont répartis à nouveau dans la famille.
+- Pas touché, et dit dans l'aperçu : famille absente ou sans position 3D, groupe verrouillé,
+  groupe d'un autre nom, groupe dérivé qui contient un projecteur d'une autre famille.
+- Réglages en haut de CPGrilles.lua : « retournes » = appareils posés à l'envers sans que
+  le patch le dise ; « ecarts = false » = appareils collés dans la grille.
+- Les presets de position ne sont pas corrigés. À faire hors du show : les recettes se
+  recalculent.
