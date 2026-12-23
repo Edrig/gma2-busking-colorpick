@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GMA3 DataVersion="2.3.2.0">
+	<UserPlugin Name="CP LOS" Version="0.2.0">
+		<ComponentLua Name="CPLos" FileName="CPLos.lua"/>
+	</UserPlugin>
+</GMA3>

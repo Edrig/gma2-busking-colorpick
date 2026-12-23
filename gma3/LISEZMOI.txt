@@ -1,15 +1,18 @@
-ColorPick pour grandMA3 (2.5) - version 0.8.1, à tester
+ColorPick pour grandMA3 (2.5) - version 0.9.0, à tester
 =========================================================
 
-Même idée que ColorPick grandMA2 (groupes en toggle, 14 couleurs, UNI / DÉGRADÉ /
+Même idée que ColorPick grandMA2 (groupes en toggle, 15 couleurs + 15 pastels, UNI / DÉGRADÉ /
 ODD-EVEN, pastel, delay, FX par groupe, dimmers, bumps), construit sur les recipes.
 
 Principe
 --------
-- Presets couleur 4.301-314 (saturés) et 4.315-328 (pastel), un par couleur, stockés
-  pour tous les groupes.
+- 15 couleurs, mêmes noms et même ordre que le layout LOS du StartShow : White, CTO, CTB,
+  Red, Orange, Yellow, Fern Green, Full Green, Sea Green, Cyan, Lavender, Blue, Violet,
+  Magenta, Pink.
+- Presets couleur 4.301-315 (saturés) et 4.316-330 (pastel), un par couleur, stockés
+  pour tous les groupes. Un show fait avant la 0.9.0 (14 couleurs) est converti par SETUP.
 - Une séquence par groupe, "CP <groupe>" (3001, 3002...) : chaque cue est une recipe
-  line « groupe + preset couleur ». Cues 1-14 = couleurs, 21-34 = pastel,
+  line « groupe + preset couleur ». Cues 1-15 = couleurs, 21-35 = pastel,
   50 et 51 = dégradé / odd-even (à tour de rôle), 60 = FX couleur.
 - Une séquence dimmer par groupe, "CP DIM <groupe>" (3101...) : cue 1 = niveau,
   cues 11+ = FX DIM (phasers SIN, PULSE, ON-OFF, RAMP).
@@ -24,12 +27,12 @@ Principe
   (en dégradé / odd-even : « At Delay x Thru y » sur le groupe, étalé sur la grille ;
   changer de delay recalcule ces cues).
 - PASTEL : le RGB part vers le blanc (pastel_rgb) et la voie blanche monte
-  (pastel_blanc) ; cues 21-34.
-- Presets de paires créés à la première utilisation : dégradés 4.401+, FX 4.801+.
-- Presets 4.329 "CP FX 1", 4.330 "CP FX 2", 4.331 "CP BUMP", en Universal (valables pour
+  (pastel_blanc) ; cues 21-35.
+- Presets de paires créés à la première utilisation : FX couleur 4.401-1300.
+- Presets 4.331 "CP FX 1", 4.332 "CP FX 2", 4.333 "CP BUMP", en Universal (valables pour
   tout projecteur, même hors des groupes) : restockés en Preview (pastel suivi) à chaque clic des rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX.
   Le numéro reste le même : à utiliser comme valeurs basse / haute de tes phasers couleur et
-  comme couleur de tes executors de bump / strobe, qui suivent en direct. Macros 4241-4286 (4287-4302 : carrés de fond des groupes, 4303-4329 : timing).
+  comme couleur de tes executors de bump / strobe, qui suivent en direct. Macros 4241-4286 (4287-4302 : carrés de fond des groupes, 4303-4329 : timing, 4330-4333 : 15e couleur, 4334-4349 : rangée PASTEL).
 - Tout ce que le plugin écrit dans le programmer se fait en Preview : rien ne sort
   et le programmer de l'opérateur n'est pas touché.
 
@@ -44,9 +47,10 @@ Installation
 3. Lancer le plugin sans argument (clic dans le pool, ou Plugin "ColorPick") :
    la fenêtre RÉGLAGES s'ouvre.
 4. Choisir les groupes, régler, puis ENREGISTRER + SETUP.
-5. Layouts 33 "CP PICKER" et 34 "CP FX".
-   Leurs boutons sont colorés dans le pool Layouts (apparences 6023 et 6024,
-   modifiables : SETUP garde ta couleur).
+5. Layout 33 "CP PICKER". Son bouton est coloré dans le pool Layouts (apparence 6023,
+   modifiable : SETUP garde ta couleur).
+   Le layout "CP FX" n'est plus créé (il doublait Color Phaser et Dimmer Phaser du
+   StartShow) : pour l'avoir, mettre un numéro libre à « layout FX » dans RÉGLAGES (ex. 34).
 
 Fenêtre RÉGLAGES
 ----------------
@@ -54,9 +58,9 @@ Fenêtre RÉGLAGES
   le 2e bouton choisit le type (normal, roue = pas de pastel, RGB = sans blanc),
   le champ de droite est le nom du bouton.
 - RÉGLAGES : fondu, pastel, niveau DIM, niveau des bumps, speed master des FX.
-- COULEURS : nom et R, V, B, blanc des 14 couleurs.
+- COULEURS : nom et R, V, B, blanc des 15 couleurs.
 - BUMPS : 8 lignes : nom, groupe (numéro ou nom) ou liste de projecteurs
-  ("201,202,205"), couleur 1 à 14 (vide = pas de couleur).
+  ("201,202,205"), couleur 1 à 15 (vide = pas de couleur).
 - NUMÉROS : les plages réservées.
 Les réglages sont gardés dans le show (variable globale ColorPickCfg) : ils
 suivent le show d'une console à l'autre. Les valeurs en haut de ColorPick.lua ne
@@ -67,16 +71,15 @@ Layouts
 -------
 Même implantation et même style que le layout 20 grandMA2 : étiquettes à gauche,
 boutons carrés (cadre = pas actif, plein = actif). Les carrés sont des images
-(media/images/cp_*.png) importées par SETUP dans le pool Images (3.301-3.566) :
-déjà en couleur pour les 14 couleurs par défaut et les boutons ; une couleur
+(media/images/cp_*.png) importées par SETUP dans le pool Images (3.301-3.566 et 3.581-3.592) :
+déjà en couleur pour les 15 couleurs par défaut et les boutons ; une couleur
 modifiée dans RÉGLAGES utilise un masque et la couleur de fond de l'apparence.
 
 CP PICKER (33)
   GROUPES   clic = sélectionne / désélectionne ; le bouton prend la couleur du
             groupe sur scène (plein = sélectionné ; en DÉGRADÉ, A et B coupés en
             diagonale ; en ODD EVEN, moitié A à gauche et moitié B à droite). Les images sont déjà en
-            stock dans les pools, un clic ne fait que les assigner. Avec PASTEL, les
-            boutons de couleur et de groupe passent en pastel. ALL / NONE.
+            stock dans les pools, un clic ne fait que les assigner. ALL / NONE.
             Le clic sélectionne aussi les projecteurs des groupes (SelFix) ; à couper
             dans RÉGLAGES (« clic groupe = SelFix » à 0).
   MODE      UNI, DÉGRADÉ (A vers B), ODD EVEN (A / B un sur deux).
@@ -96,19 +99,21 @@ CP PICKER (33)
   XGROUP    0, 2, 3, 4 ou INPUT : un projecteur sur n part ensemble.
   XWING     0, 2, 4, 6 ou INPUT : vague et dégradé en miroir (2 = centre / extérieur).
             Mêmes réglages que les layouts du StartShow.
-  COULEUR   14 couleurs ; PASTEL ; DIRECT / LOAD : en LOAD les clics préparent,
-            GO envoie tout d'un coup.
+  COULEUR   15 couleurs ; DIRECT / LOAD : en LOAD les clics préparent, GO envoie
+            tout d'un coup.
+  PASTEL    les 15 mêmes couleurs en pastel, à cliquer directement ; un dégradé peut
+            aller d'une couleur saturée à une pastel.
   LOOKS     L1 à L8 : STORE puis Lx enregistre l'état (couleurs A/B, mode, wings de
             chaque groupe, pastel, delay) ; Lx seul le rappelle. HARMO : paire au
             hasard (voisines en DÉGRADÉ, complémentaires en ODD EVEN, une sur deux
             en UNI).
   SCÈNE     OFF (couleur des groupes sélectionnés), DIM, DIM OFF, RÉGLAGES.
 
-CP FX (34)
-  GROUPES ; COULEUR (A, B et les 14 couleurs) ; FX : FX COULEUR (phaser A/B du
+CP FX (seulement si « layout FX » n'est pas à 0)
+  GROUPES ; COULEUR (A, B et les 15 couleurs) ; FX : FX COULEUR (phaser A/B du
   groupe), SIN, PULSE, ON-OFF, RAMP (dimmer), WINGS, BLOCKS, FX OFF ;
-  COULEUR 1 / COULEUR 2 (presets 4.329 / 4.330, + SWAP 1/2) ; BUMP / STRB (preset 4.331) ;
-  SCÈNE : DIM, DIM OFF, PASTEL (s'applique aussi aux trois presets). Vitesse des FX : speed master 1 (réglable dans RÉGLAGES).
+  COULEUR 1 / COULEUR 2 (presets 4.331 / 4.332, + SWAP 1/2) ; BUMP / STRB (preset 4.333) ;
+  SCÈNE : DIM, DIM OFF, PASTEL (passe en pastel les couleurs en cours et ces trois presets). Vitesse des FX : speed master 1 (réglable dans RÉGLAGES).
 
 CP GOBO (35)
   Une section GOBO, BEAM (iris, prisme), FOCUS / ZOOM ; une rangée par groupe
@@ -166,3 +171,22 @@ Déplace aussi ces projecteurs dans leurs layouts « Painte », « LedBeam », �
   le patch le dise ; « ecarts = false » = appareils collés dans la grille.
 - Les presets de position ne sont pas corrigés. À faire hors du show : les recettes se
   recalculent.
+
+CP LOS (plugin séparé, version 0.2.0)
+-------------------------------------
+Pour le layout LOS du StartShow : 4 mémoires et un interrupteur pastel par LOS.
+  Plugin "CP LOS" "STORE"   arme l'enregistrement (recliquer pour annuler)
+  Plugin "CP LOS" "1 3"     LOS 1, mémoire 3 : enregistre si STORE est armé, sinon rappelle
+  Plugin "CP LOS" "PASTEL 1"  allume / éteint le pastel de LOS 1 (2 = LOS 2)
+- Pastel allumé : la couleur en cours et les suivantes prennent les presets "CP <couleur>
+  pastel" de ColorPick. Les macros "LOS1 Color <couleur>" / "LOS2 Color <couleur>" ont pour
+  cela une dernière ligne : Plugin "CP LOS" "COLOR 1 Red".
+- Une mémoire garde les boutons allumés : groupes, dimmer, prisme, gobo, iris, shutter,
+  zoom, position, couleur, pastel, fade, off time, xwing, xdelay (valeurs INPUT
+  comprises). Le rappel rejoue les macros de ces boutons, donc les recipes suivent.
+- Les mémoires sont gardées dans le show (variables globales CPLos1_1 ... CPLos2_4).
+- Bouton : gris = vide, violet = enregistrée, vert = la dernière enregistrée ou rappelée.
+- Le plugin seul ne crée pas ses boutons : il lui faut les macros "CP LOS1 Save 1"...,
+  "CP LOS Store", "CP LOS1 Pastel", "CP LOS2 Pastel" et les apparences "CP LOS ..." du show
+  (macros 6634, 6649, 6664-6688 ; apparences 6032, 6033, 6062-6066), faites à la main dans
+  le layout LOS avec la ligne BUMP / STRB.

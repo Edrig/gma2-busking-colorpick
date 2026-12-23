@@ -19,7 +19,7 @@ ColorPick pour grandMA3 (2.5) : color picker de busking construit sur les recipe
 local pluginName = select(1, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
-local CP_VERSION = "0.8.1"
+local CP_VERSION = "0.9.0"
 
 -------------------------------------------------------------------------------
 -- RÉGLAGES PAR DÉFAUT. Ils se changent dans la fenêtre RÉGLAGES (Plugin "ColorPick"),
@@ -34,22 +34,24 @@ local CONFIG = {
     -- { "MAC FACE", "MAC FACE", "roue" },
   },
 
-  -- 14 couleurs : nom, R, G, B (0-100), blanc (0-100)
+  -- 15 couleurs, mêmes noms et même ordre que le layout LOS du StartShow : nom, R, G, B (0-100),
+  -- blanc (0-100), teinte du bouton (R, G, B) si elle n'est pas celle de la lumière
   couleurs = {
-    { "Blanc",     100, 100, 100, 100 },
-    { "CTB",        60,  75, 100, 100 },
-    { "CTO",       100,  55,  10, 100 },
-    { "Rouge",     100,   0,   0,   0 },
-    { "Orange",    100,  45,   0,   0 },
-    { "Jaune",     100,  90,   0,   0 },
-    { "Lime",       60, 100,   0,   0 },
-    { "Vert",        0, 100,  20,   0 },
-    { "Cyan",        0,  90, 100,   0 },
-    { "Bleu ciel",  20,  55, 100,   0 },
-    { "Bleu",        0,  10, 100,   0 },
-    { "Violet",     55,  15,  90,   0 },
-    { "Magenta",   100,   0,  80,   0 },
-    { "Rose",      100,  25,  45,   0 },
+    { "White",      100, 100, 100, 100 },
+    { "CTO",        100,  55,  10, 100, { 100, 82, 62 } },
+    { "CTB",         60,  75, 100, 100, { 68, 100, 96 } },
+    { "Red",        100,   0,   0,   0 },
+    { "Orange",     100,  45,   0,   0 },
+    { "Yellow",     100, 100,   0,   0 },
+    { "Fern Green",  28, 100,   0,   0, { 52, 100, 0 } },
+    { "Full Green",   0, 100,   0,   0 },
+    { "Sea Green",    0, 100,  50,   0 },
+    { "Cyan",         0, 100, 100,   0 },
+    { "Lavender",     0,  50, 100,   0 },
+    { "Blue",         0,   0, 100,   0 },
+    { "Violet",      25,   0, 100,   0, { 50, 0, 100 } },
+    { "Magenta",    100,   0, 100,   0 },
+    { "Pink",       100,   0,  50,   0 },
   },
 
   general = {
@@ -77,7 +79,7 @@ local CONFIG = {
 
   dimmers = { niveau = 100 },
 
-  -- bumps : { nom, groupe OU liste de projecteurs ("201,202,205"), couleur (n° 1-14 ou nil) }
+  -- bumps : { nom, groupe OU liste de projecteurs ("201,202,205"), couleur (n° 1-15 ou nil) }
   bumps = {
     -- { "GRILL JARDIN", "201,202,205,206", 4 },
   },
@@ -92,25 +94,25 @@ local CONFIG = {
 
   -- numéros réservés (plages libres dans le show)
   numeros = {
-    presets_couleur = 301,   -- pool 4 : 301-314 saturés, 315-328 pastel
-    presets_live    = 329,   -- pool 4 : 329 "CP FX 1", 330 "CP FX 2", 331 "CP BUMP" (réécrits à chaque clic)
-    presets_degrade = 401,   -- pool 4 : 401-792, un par paire (créés à la demande)
-    presets_fx      = 801,   -- pool 4 : 801-1192, phasers couleur (créés à la demande)
+    presets_couleur = 301,   -- pool 4 : 301-315 saturés, 316-330 pastel
+    presets_live    = 331,   -- pool 4 : 331 "CP FX 1", 332 "CP FX 2", 333 "CP BUMP" (réécrits à chaque clic)
+    presets_fx      = 401,   -- pool 4 : 401-1300, phasers couleur, un par paire (créés à la demande)
     presets_dimmer  = 301,   -- pool 1 : 301 = niveau, 302+ = formes FX DIM
     seq_couleur     = 3001,  -- une séquence par groupe
     seq_dimmer      = 3101,  -- une séquence par groupe
     seq_bump        = 3201,  -- une séquence par bump
     groupes_bump    = 3001,  -- groupes créés pour les bumps en liste de projecteurs
     macros          = 3001,  -- boutons des layouts
-    apparences      = 3001,  -- 3001-3217
-    images          = 301,   -- pool Images 3.301-3.306 (masques des boutons carrés)
+    apparences      = 3001,  -- 3001-3273
+    images          = 301,   -- pool Images 3.301-3.566
+    images_sup      = 581,   -- pool Images 3.581-3.592 : boutons de la 15e couleur
     layout_picker   = 33,
-    layout_fx       = 34,
+    layout_fx       = 0,     -- layout CP FX : 0 = pas créé (34 pour le remettre)
     seq_gobo        = 3301,  -- gobo 3301+, beam 3321+, focus 3341+ (une par groupe)
     macros_gobo     = 3101,  -- boutons du layout GOBO (3101-4240)
     layout_gobo     = 35,
     apparences_layout = 6023, -- couleur des tuiles : 6023 CP PICKER, 6024 CP FX (gardées si elles existent)
-    macros_fxcol    = 4241,  -- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX, carrés de fond des groupes, timing (4241-4329)
+    macros_fxcol    = 4241,  -- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX, carrés de fond des groupes, timing, pastels (4241-4349)
   },
 }
 
@@ -119,6 +121,12 @@ local CONFIG = {
 -------------------------------------------------------------------------------
 local fmt = string.format
 local NC = #CONFIG.couleurs
+local NC0 = 14 -- les 14 premières gardent leurs numéros de macros, d'images et d'apparences
+-- une couleur choisie va de 1 à 2 x NC : au-delà de NC, c'est la couleur n - NC en pastel
+local function colBase(n) return (n - 1) % NC + 1 end
+local function colName(n) return CONFIG.couleurs[colBase(n)][1] .. (n > NC and " pastel" or "") end
+-- ancienne palette de 14 couleurs (avant 0.9.0) : numéro dans la nouvelle
+local OLD14 = { 1, 3, 2, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15 }
 local DEFCOL = {}
 for n, c in ipairs(CONFIG.couleurs) do DEFCOL[n] = { c[1], c[2], c[3], c[4] } end
 local DEFPASTEL = CONFIG.general.pastel_rgb
@@ -195,11 +203,11 @@ local function stateStr()
   for gi, c in pairs(ST.fxd) do fxd[#fxd + 1] = gi .. ":" .. c end
   for k, c in pairs(ST.gb) do gb[#gb + 1] = k .. ":" .. c end
   local b = function(x) return x and "1" or "0" end
-  return fmt("mode=%s;w=%d;sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s;lx=%d:%d:%d;tf=%s;td=%s;tg=%d;tw=%d;tl=%s;fa=%s;fb=%s;dp=%s;fp=%s;rv=%d;dy=%s",
+  return fmt("mode=%s;w=%d;sel=%s;g=%s;fxc=%s;fxd=%s;gb=%s;pend=%s;ab=%s;pastel=%s;fade=%s;load=%s;store=%s;delay=%d;wings=%d;blocks=%d;focus=%s;look=%s;lx=%d:%d:%d;tf=%s;td=%s;tg=%d;tw=%d;tl=%s;fa=%s;fb=%s;dp=%s;fp=%s;rv=%d;dy=%s;nc=%d",
     ST.mode, ST.w or 0, set(ST.sel), table.concat(g, ","), set(ST.fxc), table.concat(fxd, ","), table.concat(gb, ","), set(ST.pend), ST.ab,
     b(ST.pastel), b(ST.fade), b(ST.load), b(ST.store), ST.delay, ST.wings, ST.blocks, tostring(ST.focus or ""), tostring(ST.look or ""),
     ST.lx[1] or 1, ST.lx[2] or 1, ST.lx[3] or 1, tostring(ST.tf or ""), tostring(ST.td or ""), ST.tg or 0, ST.tw or 0,
-    tostring(ST.tl or ""), tostring(ST.fa or ""), tostring(ST.fb or ""), ST.dp or "", ST.fp or "", ST.rv or 0, set(ST.dy))
+    tostring(ST.tl or ""), tostring(ST.fa or ""), tostring(ST.fb or ""), ST.dp or "", ST.fp or "", ST.rv or 0, set(ST.dy), NC)
 end
 -- deux clics rapprochés tournent en même temps : chacun n'écrit que ce qu'il a changé
 local BASE = {}
@@ -208,7 +216,17 @@ local function splitState(s)
   for k, v in tostring(s or ""):gmatch("(%w+)=([^;]*)") do t[k] = v; order[#order + 1] = k end
   return t, order
 end
-local function markState() BASE = splitState(stateStr()) end
+local function markState()
+  -- état écrit avec l'ancienne palette de 14 couleurs : numéros traduits une fois
+  if (GetVar(GlobalVars(), "ColorPick") or "") ~= "" and ST.nc ~= NC then
+    local function new(n) return n and (OLD14[n] or 1) + (ST.pastel and NC or 0) end
+    for _, g in pairs(ST.g) do g.a, g.b = new(g.a), new(g.b) end
+    for i = 1, 3 do ST.lx[i] = OLD14[ST.lx[i] or 1] or 1 end
+    ST.nc = NC
+    SetVar(GlobalVars(), "ColorPick", stateStr())
+  end
+  BASE = splitState(stateStr())
+end
 local function saveState()
   local mine, order = splitState(stateStr())
   local cur = splitState(GetVar(GlobalVars(), "ColorPick"))
@@ -253,10 +271,10 @@ end
 -- numéros
 -------------------------------------------------------------------------------
 local function pColor(n, past) return N.presets_couleur + n - 1 + (past and NC or 0) end
-local function pPair(base, a, b, past) return base + (a - 1) * NC + (b - 1) + (past and NC * NC or 0) end
+local function pPair(a, b) return N.presets_fx + (a - 1) * 2 * NC + b - 1 end
 local function sColor(g) return N.seq_couleur + g - 1 end
 local function sDim(g) return N.seq_dimmer + g - 1 end
-local function cueColor(n, past) return n + (past and CUE_PASTEL or 0) end
+local function cueColor(n, past) return colBase(n) + ((past or n > NC) and CUE_PASTEL or 0) end
 
 -- boutons : une clé par macro, numéro = macros + position dans KEYS (fixe)
 local KEYS, KIDX = {}, {}
@@ -265,7 +283,7 @@ for i = 1, 16 do addKey("G" .. i) end
 for _, k in ipairs({ "ALL", "NONE", "UNI", "DEG", "OE", "A", "B", "SWAP", "WINGS" }) do addKey(k) end
 for i = 1, 5 do addKey("D" .. i) end
 addKey("FADE")
-for i = 1, NC do addKey("C" .. i) end
+for i = 1, NC0 do addKey("C" .. i) end
 for _, k in ipairs({ "PASTEL", "DIRECT", "GO" }) do addKey(k) end
 for i = 1, 8 do addKey("L" .. i) end
 for _, k in ipairs({ "STORE", "HARMO", "OFF", "DIM", "DIMOFF", "REGLAGES", "FXC" }) do addKey(k) end
@@ -275,7 +293,7 @@ for _, k in ipairs({ "T_GROUPES", "T_MODE", "T_DELAY", "T_COULEUR", "T_LOOKS", "
 -- rangées COULEUR 1 / COULEUR 2 / BUMP du layout FX : macros à part (macros_fxcol)
 local XIDX, NX = {}, 0
 local function addXKey(k) KEYS[#KEYS + 1] = k; NX = NX + 1; XIDX[k] = NX end
-for _, p in ipairs({ "X", "Y", "Z" }) do for i = 1, NC do addXKey(p .. i) end end
+for _, p in ipairs({ "X", "Y", "Z" }) do for i = 1, NC0 do addXKey(p .. i) end end
 for _, k in ipairs({ "XSWAP", "T_FX1", "T_FX2", "T_BUMP" }) do addXKey(k) end
 -- H1 à H16 : carré de fond des groupes (couleur B), derrière le bouton G ; macro vide
 for i = 1, 16 do addXKey("H" .. i) end
@@ -290,6 +308,10 @@ for _, p in ipairs({ "TF", "TD", "TG", "TW" }) do for i = 1, 5 do addXKey(p .. i
 for _, k in ipairs({ "T_XFADE", "T_XDELAY", "T_XGROUP", "T_XWING" }) do addXKey(k) end
 -- sens de la vague : flèche gauche (D > G), flèche droite (G > D)
 for _, k in ipairs({ "TS1", "TS2", "T_SENS" }) do addXKey(k) end
+-- couleurs au-delà de 14, puis la rangée PASTEL (P1 à P15)
+for n = NC0 + 1, NC do for _, p in ipairs({ "C", "X", "Y", "Z" }) do addXKey(p .. n) end end
+for n = 1, NC do addXKey("P" .. n) end
+addXKey("T_PASTEL")
 local function sensInv()
   local d = ST.delay or 1
   if d == 1 then return (ST.rv or 0) == 1 end
@@ -358,37 +380,48 @@ local function mk(k)
   return N.macros + KIDX[k] - 1
 end
 
--- apparences : une par (couleur, masque) ; couleurs = les 14 + couleurs des boutons
+-- apparences : une par (couleur, masque) ; couleurs = les 15 + couleurs des boutons
 local UIC = {
   white = { 255, 255, 255 }, grey = { 150, 150, 150 }, cyan = { 80, 190, 255 }, orange = { 255, 140, 0 },
   green = { 40, 210, 80 }, purple = { 175, 95, 235 }, pink = { 255, 150, 205 }, red = { 225, 30, 30 },
 }
 local COLKEYS, CIDX = {}, {}
-for n = 1, NC do COLKEYS[#COLKEYS + 1] = "c" .. n end
+for n = 1, NC0 do COLKEYS[#COLKEYS + 1] = "c" .. n end
 for _, k in ipairs({ "white", "grey", "cyan", "orange", "green", "purple", "pink", "red" }) do COLKEYS[#COLKEYS + 1] = k end
 local NCOL = #COLKEYS
 -- p1 à p14 : les mêmes couleurs en pastel, après les autres (numéros existants gardés)
-for n = 1, NC do COLKEYS[#COLKEYS + 1] = "p" .. n end
+for n = 1, NC0 do COLKEYS[#COLKEYS + 1] = "p" .. n end
+local NCK = #COLKEYS -- les couleurs ajoutées ensuite sont numérotées après les boutons de timing
+for n = NC0 + 1, NC do COLKEYS[#COLKEYS + 1] = "c" .. n; COLKEYS[#COLKEYS + 1] = "p" .. n end
 for i, k in ipairs(COLKEYS) do CIDX[k] = i end
-local function colRGB(k)
-  local n = tonumber(k:match("^c(%d+)$") or "")
-  if n then local c = CONFIG.couleurs[n]; return math.floor(c[2] * 2.55 + 0.5), math.floor(c[3] * 2.55 + 0.5), math.floor(c[4] * 2.55 + 0.5) end
-  n = tonumber(k:match("^p(%d+)$") or "")
-  if n then
-    local c, m = CONFIG.couleurs[n], CONFIG.general.pastel_rgb
-    local function mix(v) return math.floor((v + (100 - v) * m) * 2.55 + 0.5) end
-    return mix(c[2]), mix(c[3]), mix(c[4])
-  end
-  return table.unpack(UIC[k])
+-- la couleur est-elle celle d'origine (bouton déjà dessiné) ?
+local function defaultColor(k)
+  local n = tonumber(k:match("^[cp](%d+)$") or "")
+  if not n then return true end
+  if k:sub(1, 1) == "p" and CONFIG.general.pastel_rgb ~= DEFPASTEL then return false end
+  local c, d = CONFIG.couleurs[n], DEFCOL[n]
+  return d and c[2] == d[2] and c[3] == d[3] and c[4] == d[4]
 end
+local function colRGB(k)
+  local p, n = k:match("^([cp])(%d+)$")
+  if not p then return table.unpack(UIC[k]) end
+  local c = CONFIG.couleurs[tonumber(n)]
+  local t = c[6] and defaultColor("c" .. n) and c[6] or { c[2], c[3], c[4] }
+  local m = p == "p" and CONFIG.general.pastel_rgb or 0
+  local function mix(v) return math.floor((v + (100 - v) * m) * 2.55 + 0.5) end
+  return mix(t[1]), mix(t[2]), mix(t[3])
+end
+local NART = 44
 -- l'apparence des titres est entre les couleurs et les pastels
-local function appNo(k, m) return N.apparences + (CIDX[k] - 1) * 6 + m - 1 + (CIDX[k] > NCOL and 1 or 0) end
+local function appNo(k, m)
+  local i = CIDX[k]
+  return N.apparences + (i - 1) * 6 + m - 1 + (i > NCOL and 1 or 0) + (i > NCK and NART or 0)
+end
 local function appTitle() return N.apparences + NCOL * 6 end
 -- boutons de timing : images et apparences à part, après celles des couleurs (10 par réglage, 4 pour le sens : éteint puis allumé pour chaque bouton)
 local TART = { { "TF", 60, 220, 80 }, { "TD", 255, 140, 20 }, { "TG", 255, 75, 75 }, { "TW", 40, 205, 235 }, { "TS", 255, 140, 20, n = 4 } }
-local NART = 44
 local function appTiming(tp, m)
-  for i, t in ipairs(TART) do if t[1] == tp then return N.apparences + #COLKEYS * 6 + 1 + (i - 1) * 10 + m - 1 end end
+  for i, t in ipairs(TART) do if t[1] == tp then return N.apparences + NCK * 6 + 1 + (i - 1) * 10 + m - 1 end end
 end
 
 -- looks (8 mémoires), gardés dans le show
@@ -398,10 +431,16 @@ local function loadLooks()
   for l, body in tostring(GetVar(GlobalVars(), "ColorPickLooks") or ""):gmatch("(%d+)%[([^%]]*)%]") do
     local L = { g = {}, pastel = false, delay = 1 }
     for k, v in body:gmatch("(%w+)=([^;]*)") do
-      if k == "p" then L.pastel = v == "1" elseif k == "d" then L.delay = tonumber(v) or 1 end
+      if k == "n" then L.nc = tonumber(v) elseif k == "p" then L.pastel = v == "1" elseif k == "d" then L.delay = tonumber(v) or 1 end
     end
     for gi, a, b, m, w in body:gmatch("(%d+):(%d+):(%d+):(%a):(%d+)") do
       L.g[tonumber(gi)] = { a = tonumber(a), b = tonumber(b), m = m, w = tonumber(w) }
+    end
+    if L.nc ~= NC then -- look enregistré avec l'ancienne palette de 14 couleurs
+      for _, s in pairs(L.g) do
+        s.a = (OLD14[s.a] or 1) + (L.pastel and NC or 0)
+        s.b = (OLD14[s.b] or 1) + (L.pastel and NC or 0)
+      end
     end
     LOOKS[tonumber(l)] = L
   end
@@ -413,7 +452,7 @@ local function saveLooks()
     if L then
       local g = {}
       for gi, s in pairs(L.g) do g[#g + 1] = fmt("%d:%d:%d:%s:%d", gi, s.a, s.b or s.a, s.m or "U", s.w or 0) end
-      t[#t + 1] = fmt("%d[p=%s;d=%d;g=%s]", l, L.pastel and "1" or "0", L.delay or 1, table.concat(g, ","))
+      t[#t + 1] = fmt("%d[n=%d;p=%s;d=%d;g=%s]", l, NC, L.pastel and "1" or "0", L.delay or 1, table.concat(g, ","))
     end
   end
   SetVar(GlobalVars(), "ColorPickLooks", table.concat(t))
@@ -438,8 +477,8 @@ end
 local function previewOff() cmd("ClearAll"); cmd("Preview Off") end
 
 local NOATTR = {}
-local function setColor(g, c, past)
-  local A, C = CONFIG.general.attributs, CONFIG.general.cmy
+-- R, G, B, blanc envoyés à un groupe pour la couleur c
+local function rgbw(g, c, past)
   local r, gg, b, w = c[2], c[3], c[4], c[5] or 0
   if past and not g.roue then
     -- pastel : le RGB part vers le blanc (tous les projecteurs), plus la voie blanche
@@ -447,6 +486,11 @@ local function setColor(g, c, past)
     r, gg, b = r + (100 - r) * k, gg + (100 - gg) * k, b + (100 - b) * k
     if not g.rgb then w = math.max(w, CONFIG.general.pastel_blanc) end
   end
+  return r, gg, b, w
+end
+local function setColor(g, c, past)
+  local A, C = CONFIG.general.attributs, CONFIG.general.cmy
+  local r, gg, b, w = rgbw(g, c, past)
   -- un attribut absent des projecteurs du groupe (« Object not found ») n'est plus envoyé
   local function at(attr, v)
     local key = tostring(attr) .. "@" .. tostring(g.no)
@@ -522,8 +566,9 @@ local function targets()
   for _, k in ipairs(KEYS) do add("Macro " .. mk(k)) end
   for i = 0, 2 do add("Preset 4." .. (N.presets_live + i)) end
   for i = 0, #COLKEYS * 6 + NART do add("Appearance " .. (N.apparences + i)) end
-  for i = 0, 6 * (#COLKEYS + 1) + NART - 1 do add("Image 3." .. (N.images + i)) end
-  add("Layout " .. N.layout_picker); add("Layout " .. N.layout_fx)
+  for i = 0, 6 * (NCK + 1) + NART - 1 do add("Image 3." .. (N.images + i)) end
+  for i = 0, 6 * (#COLKEYS - NCK) - 1 do add("Image 3." .. (N.images_sup + i)) end
+  add("Layout " .. N.layout_picker); if N.layout_fx > 0 then add("Layout " .. N.layout_fx) end
   add("Appearance " .. N.apparences_layout); add("Appearance " .. (N.apparences_layout + 1))
   for f in ipairs(FN) do
     if goboOn(f) then
@@ -568,6 +613,11 @@ local function buildColorPresets()
       cmd("Store Preset 4.%d /Selective /Overwrite /NoConfirmation", id)
       cmd("Label Preset 4.%d %s", id, q("CP " .. c[1] .. (past and " pastel" or "")))
     end
+  end
+  -- ordre des couleurs changé : un nom encore pris par l'ancien preset donnait « #2 »
+  for n = 1, 2 * NC do
+    local o = obj("Preset 4." .. pColor(n))
+    if o and name(o) ~= "CP " .. colName(n) then cmd("Label Preset 4.%d %s", pColor(n), q("CP " .. colName(n))) end
   end
   cmd("ClearAll")
 end
@@ -617,38 +667,21 @@ local function writeLive(list, inPreview)
   if inPreview then cmd("ClearAll") else previewOff() end
 end
 
--- presets de paires créés à la demande (dégradé = MAgic A>B, FX = phaser A/B)
-local function pairName(kind, a, b, past)
-  local C = CONFIG.couleurs
-  return fmt("CP %s %s>%s%s", kind, C[a][1], C[b][1], past and " pastel" or "")
-end
-
-local function ensurePair(kind, g, a, b, past)
-  local base = kind == "DEG" and N.presets_degrade or N.presets_fx
-  local id = pPair(base, a, b, past)
+-- presets de paires créés à la demande : phaser 2 pas A / B sur le speed master
+local function ensurePair(g, a, b)
+  local id = pPair(a, b)
+  local nm = fmt("CP FX %s>%s", colName(a), colName(b))
   local o = obj("Preset 4." .. id)
-  if o and name(o) == pairName(kind, a, b, past) then return id end
+  if o and name(o) == nm then return id end
   if o and not ours(o) then warn("Preset 4." .. id .. " appartient au show : rien écrit"); return nil end
   if not previewOn() then return nil end
   cmd("ClearAll")
-  if kind == "DEG" then
-    -- MAgic : 1er projecteur = A, 2e = B, puis étalé sur toute sélection
-    cmd("Group %d", g.no)
-    cmd("Next"); cmd("At Preset 4.%d", pColor(a, past))
-    cmd("Next"); cmd("At Preset 4.%d", pColor(b, past))
-    cmd("Set")
-    cmd("Store Preset 4.%d /Selective /Overwrite /NoConfirmation", id)
-    cmd("Set Preset 4.%d Property \"MAgic\" \"Yes\"", id)
-    cmd("Set Preset 4.%d Property \"PresetMode\" \"Universal\"", id)
-  else
-    -- phaser 2 pas A / B sur le speed master
-    cmd("Group %d", g.no)
-    cmd("At Preset 4.%d", pColor(a, past))
-    cmd("Step 2"); cmd("At Preset 4.%d", pColor(b, past))
-    cmd("At SpeedMaster %d", CONFIG.fx.speed_master)
-    cmd("Store Preset 4.%d /Universal /Overwrite /NoConfirmation", id)
-  end
-  cmd("Label Preset 4.%d %s", id, q(pairName(kind, a, b, past)))
+  cmd("Group %d", g.no)
+  cmd("At Preset 4.%d", pColor(a))
+  cmd("Step 2"); cmd("At Preset 4.%d", pColor(b))
+  cmd("At SpeedMaster %d", CONFIG.fx.speed_master)
+  cmd("Store Preset 4.%d /Universal /Overwrite /NoConfirmation", id)
+  cmd("Label Preset 4.%d %s", id, q(nm))
   previewOff()
   return id
 end
@@ -753,15 +786,11 @@ end
 local MASKS = { "cp_ring.png", "cp_disc.png", "cp_ring_deg.png", "cp_disc_deg.png", "cp_ring_oe.png", "cp_disc_oe.png" }
 local function imgNo(m) return N.images + m - 1 end
 -- boutons déjà en couleur (cp_<couleur>_<m>.png) : couleurs par défaut et couleurs des boutons
-local function imgCol(k, m) return N.images + #MASKS + (CIDX[k] - 1) * #MASKS + m - 1 end
-local function defaultColor(k)
-  local n = tonumber(k:match("^[cp](%d+)$") or "")
-  if not n then return true end
-  if k:sub(1, 1) == "p" and CONFIG.general.pastel_rgb ~= DEFPASTEL then return false end
-  local c, d = CONFIG.couleurs[n], DEFCOL[n]
-  return d and c[2] == d[2] and c[3] == d[3] and c[4] == d[4]
+local function imgCol(k, m)
+  local i = CIDX[k]
+  if i > NCK then return N.images_sup + (i - NCK - 1) * #MASKS + m - 1 end
+  return N.images + #MASKS + (i - 1) * #MASKS + m - 1
 end
-
 local DIAG = {}
 local function importImage(no, f)
   wipe("Image 3." .. no)
@@ -910,11 +939,11 @@ local function maskOf(m, on)
   return base + (on and 1 or 0)
 end
 local function ring(col, on) return appNo(col, on and 2 or 1) end
--- couleur n, en pastel si PASTEL est actif (sauf un groupe à roue)
-local function colKey(n, grp) return (ST.pastel and not (grp and grp.roue) and "p" or "c") .. n end
+-- couleur n (pastel au-delà de NC, sauf un groupe à roue)
+local function real(n, grp) return grp and grp.roue and colBase(n) or n end
+local function colKey(n, grp) return (real(n, grp) > NC and "p" or "c") .. colBase(n) end
 
 local function keyText(k)
-  local C = CONFIG.couleurs
   local f = focus()
   local g = f and gstate(f) or {}
   local tp, ti = k:match("^(T[FDGW])(%d)$")
@@ -922,8 +951,8 @@ local function keyText(k)
     -- la valeur est dessinée dans l'icône ; seul INPUT actif écrit la sienne
     return ti == "5" and timingOn(tp) == 5 and timingText(tp, ">") or ""
   end
-  if k == "A" then return "A" .. (g.a and ("\n" .. C[g.a][1]) or "")
-  elseif k == "B" then return "B" .. (g.b and ("\n" .. C[g.b][1]) or "")
+  if k == "A" then return "A" .. (g.a and ("\n" .. colName(g.a)) or "")
+  elseif k == "B" then return "B" .. (g.b and ("\n" .. colName(g.b)) or "")
   elseif k == "WINGS" then return "WINGS " .. (ST.tw or 0)
   elseif k == "FADE" then return ST.fade and "FADE" or "CUT"
   elseif k == "DIRECT" then return ST.load and "LOAD" or "DIRECT"
@@ -947,8 +976,9 @@ local function keyApp(k)
     if s.b and (s.m == "D" or s.m == "O") then return ring(colKey(s.b, GROUPS[hi]), ST.sel[hi]) end
     return appTitle()
   end
-  local n = tonumber(k:match("^C(%d+)$") or "")
-  if n then
+  local cp, n = k:match("^([CP])(%d+)$")
+  if cp then
+    n = tonumber(n) + (cp == "P" and NC or 0)
     local cur = (ST.ab == "B" and ST.mode ~= "U") and g.b or g.a
     return ring(colKey(n), f ~= nil and cur == n)
   end
@@ -963,7 +993,7 @@ local function keyApp(k)
   local fi = tonumber(k:match("^F(%d+)$") or "")
   if fi then return ring("green", f ~= nil and ST.fxd[f] == fi) end
   local xp, xn = k:match("^([XYZ])(%d+)$")
-  if xp then return ring(colKey(xn), ST.lx[({ X = 1, Y = 2, Z = 3 })[xp]] == tonumber(xn)) end
+  if xp then return ring((ST.pastel and "p" or "c") .. xn, ST.lx[({ X = 1, Y = 2, Z = 3 })[xp]] == tonumber(xn)) end
   if k:sub(1, 2) == "T_" then return appTitle() end
   if k == "ALL" or k == "NONE" or k == "SWAP" or k == "XSWAP" then return ring("grey", true) end
   if k == "UNI" or k == "DEG" or k == "OE" then
@@ -991,7 +1021,7 @@ local LABELS = {
   PASTEL = "PASTEL", GO = "GO", STORE = "STORE", HARMO = "HARMO", OFF = "OFF", DIM = "DIM",
   DIMOFF = "DIM\nOFF", REGLAGES = "RÉGLA-\nGES", FXC = "FX\nCOULEUR", FXOFF = "FX\nOFF",
   T_XFADE = "FADE", T_XDELAY = "DELAY", T_XGROUP = "XGROUP", T_XWING = "XWINGS", T_SENS = "SENS", TS1 = "SENS D > G", TS2 = "SENS G > D",
-  T_GROUPES = "GROUPES", T_MODE = "MODE", T_DELAY = "DELAY", T_COULEUR = "COULEUR", T_LOOKS = "LOOKS",
+  T_GROUPES = "GROUPES", T_MODE = "MODE", T_DELAY = "DELAY", T_COULEUR = "COULEUR", T_PASTEL = "PASTEL", T_LOOKS = "LOOKS",
   T_OUTILS = "SCÈNE", T_FX = "FX", T_FX1 = "COULEUR 1", T_FX2 = "COULEUR 2", T_BUMP = "BUMP / STRB",
   XSWAP = "SWAP\n1/2", T_GOBO = "GOBO", T_BEAM = "BEAM", T_FOCUS = "FOCUS / ZOOM",
 }
@@ -1004,6 +1034,8 @@ local function label(k)
   if k:match("^H%d+$") then return "fond " .. k:sub(2) end
   local n = tonumber(k:match("^C(%d+)$") or k:match("^[XYZ](%d+)$") or "")
   if n then return CONFIG.couleurs[n][1] end
+  n = tonumber(k:match("^P(%d+)$") or "")
+  if n then return colName(n + NC) end
   local d = tonumber(k:match("^D(%d+)$") or "")
   if d then return DIRS[d] end
   local l = tonumber(k:match("^L(%d+)$") or "")
@@ -1042,7 +1074,9 @@ local function layoutRows(which)
   for n = 1, NC do colors[n] = "C" .. n end
   if which == "picker" then
     local c = { table.unpack(colors) }
-    for _, k in ipairs({ false, "PASTEL", false, "DIRECT", "GO" }) do c[#c + 1] = k end
+    for _, k in ipairs({ false, "DIRECT", "GO" }) do c[#c + 1] = k end
+    local p = {}
+    for n = 1, NC do p[n] = "P" .. n end
     local l = {}
     for i = 1, 8 do l[i] = "L" .. i end
     for _, k in ipairs({ false, "STORE", false, "HARMO" }) do l[#l + 1] = k end
@@ -1053,6 +1087,7 @@ local function layoutRows(which)
       { "T_XFADE", { "TF1", "TF2", "TF3", "TF4", "TF5", { lbl = "T_XDELAY" }, "TD1", "TD2", "TD3", "TD4", "TD5", { lbl = "T_SENS" }, "TS1", "TS2" } },
       { "T_XGROUP", { "TG1", "TG2", "TG3", "TG4", "TG5", { lbl = "T_XWING" }, "TW1", "TW2", "TW3", "TW4", "TW5" } },
       { "T_COULEUR", c },
+      { "T_PASTEL", p },
       { "T_LOOKS", l },
       { "T_OUTILS", { "OFF", "DIM", "DIMOFF", false, "REGLAGES" } },
     }
@@ -1091,7 +1126,8 @@ local function placeRows(rows)
         -- groupe : carré de fond (couleur B) posé avant, donc derrière le bouton
         local gi = k:match("^G(%d+)$")
         if gi then items[#items + 1] = { key = "H" .. gi, x = x, y = y, w = S, h = S, text = "" } end
-        items[#items + 1] = { key = k, x = x, y = y, w = S, h = S, text = k:match("^TS%d$") and "" or nil } -- flèches : icône seule
+        items[#items + 1] = { key = k, x = x, y = y, w = S, h = S, text = k:match("^TS%d$") and "" -- flèches : icône seule
+          or k:match("^P%d+$") and CONFIG.couleurs[tonumber(k:sub(2))][1] or nil }
         x = x + S + GAP
       end
     end
@@ -1145,7 +1181,7 @@ end
 
 local function buildLayouts()
   buildLayout("picker", "CP PICKER")
-  buildLayout("fx", "CP FX")
+  if N.layout_fx > 0 then buildLayout("fx", "CP FX") end
 end
 
 local DYN = { A = true, B = true, WINGS = true, FADE = true, DIRECT = true, FXW = true, FXB = true,
@@ -1154,7 +1190,7 @@ local function refreshButtons()
   for _, k in ipairs(KEYS) do
     if keyUsed(k) and k:sub(1, 2) ~= "T_" then paint(mk(k), keyApp(k)) end
   end
-  for _, which in ipairs({ "picker", "fx" }) do
+  for _, which in ipairs(N.layout_fx > 0 and { "picker", "fx" } or { "picker" }) do
     local no = layoutNo(which)
     for _, it in ipairs(placeRows(layoutRows(which))) do
       if DYN[it.key] then
@@ -1265,8 +1301,7 @@ end
 local function startFx(gi)
   local g, grp = gstate(gi), GROUPS[gi]
   if not g.a then return end
-  local past = ST.pastel and not grp.roue
-  local id = ensurePair("FX", grp, g.a, g.b or g.a, past)
+  local id = ensurePair(grp, real(g.a, grp), real(g.b or g.a, grp))
   if not id then return end
   local s = sColor(gi)
   cmd("Assign Preset 4.%d At %s", id, lineRef(s, CUE_FX))
@@ -1353,7 +1388,7 @@ local function gridSpread(t)
   for _, f in ipairs(t) do f.rank = rank[f[k]] end
 end
 
-local function buildDyn(gi, g, grp, past)
+local function buildDyn(gi, g, grp)
   if not previewOn() then return false end
   cmd("ClearAll")
   cmd("Group %d", grp.no)
@@ -1361,7 +1396,8 @@ local function buildDyn(gi, g, grp, past)
   local n = #fx
   if n < 2 then previewOff(); return false end
   gridSpread(fx)
-  local A, B = CONFIG.couleurs[g.a], CONFIG.couleurs[g.b]
+  local A = { "", rgbw(grp, CONFIG.couleurs[colBase(g.a)], g.a > NC) }
+  local B = { "", rgbw(grp, CONFIG.couleurs[colBase(g.b)], g.b > NC) }
   local d, dir = delaySec(), ST.delay or 1
   -- XWING : le dégradé repart en miroir à chaque wing, comme le delay
   local wings = math.max(ST.tw or 0, dir >= 4 and 2 or 1)
@@ -1378,7 +1414,7 @@ local function buildDyn(gi, g, grp, past)
     end
     local c = { "", A[2] + (B[2] - A[2]) * t, A[3] + (B[3] - A[3]) * t, A[4] + (B[4] - A[4]) * t,
       (A[5] or 0) + ((B[5] or 0) - (A[5] or 0)) * t }
-    setColor(grp, c, past)
+    setColor(grp, c)
   end
   cmd("Group %d", grp.no)
   -- vague de delay : la console l'étale sur la grille du groupe (trous compris).
@@ -1447,7 +1483,7 @@ local function buildDyn(gi, g, grp, past)
   ST.dy[gi] = not ST.dy[gi] or nil
   local cue = CUE_DYN + (ST.dy[gi] and 1 or 0)
   local okS = cmd("Store Sequence %d Cue %d /Overwrite /NoConfirmation", s, cue)
-  cmd("Label Sequence %d Cue %d %s", s, cue, q((g.m == "U" and "UNI " .. A[1] or (g.m == "O" and "ODD EVEN " or "DÉGRADÉ ") .. A[1] .. " > " .. B[1]) .. (past and " pastel" or "")))
+  cmd("Label Sequence %d Cue %d %s", s, cue, q(g.m == "U" and "UNI " .. colName(g.a) or (g.m == "O" and "ODD EVEN " or "DÉGRADÉ ") .. colName(g.a) .. " > " .. colName(g.b)))
   previewOff()
   return okS
 end
@@ -1457,20 +1493,20 @@ local function applyGroup(gi)
   if not g.a then return end
   if ST.fxc[gi] then return startFx(gi) end
   local s = sColor(gi)
-  local past = ST.pastel and not grp.roue
+  local a = real(g.a, grp)
   if (g.m or "U") == "U" or grp.roue or not g.b or g.b == g.a then
-    if timingMulti() and not grp.roue and buildDyn(gi, { a = g.a, b = g.a, m = "U", w = 0 }, grp, past) then
+    if timingMulti() and not grp.roue and buildDyn(gi, { a = a, b = a, m = "U", w = 0 }, grp) then
       go(s, CUE_DYN + (ST.dy[gi] and 1 or 0))
       return
     end
-    go(s, cueColor(g.a, past))
+    go(s, cueColor(a))
     return
   end
-  if buildDyn(gi, g, grp, past) then
+  if buildDyn(gi, g, grp) then
     go(s, CUE_DYN + (ST.dy[gi] and 1 or 0))
   else
     log("dégradé impossible sur " .. grp.label .. " (moins de 2 projecteurs ?) : couleur A")
-    go(s, cueColor(g.a, past))
+    go(s, cueColor(a))
   end
 end
 
@@ -1551,7 +1587,7 @@ local function selfix()
   if #t > 0 then cmd("SelectFixtures Group " .. table.concat(t, " + ")) end
 end
 
--- paires harmonieuses (couleurs saturées 4 à 14)
+-- paires harmonieuses (couleurs saturées 4 à 15)
 local function harmo()
   local sel = selected()
   if #sel == 0 then return end
@@ -1659,7 +1695,16 @@ for p, T in pairs(TIMING) do
     setTiming(p, v[1], v[#v], #v > 2 and table.concat(v, ":") or nil)
   end
 end
-ACT.PASTEL = function() ST.pastel = not ST.pastel; commit(lit()); writeLive({ 1, 2, 3 }) end
+-- PASTEL (layout FX) : passe les couleurs en cours en pastel, ou les remet saturées
+ACT.PASTEL = function()
+  ST.pastel = not ST.pastel
+  for _, gi in ipairs(lit()) do
+    local g = gstate(gi)
+    g.a = colBase(g.a) + (ST.pastel and NC or 0)
+    g.b = g.b and colBase(g.b) + (ST.pastel and NC or 0)
+  end
+  commit(lit()); writeLive({ 1, 2, 3 })
+end
 for i, p in ipairs({ "X", "Y", "Z" }) do
   for n = 1, NC do ACT[p .. n] = function() ST.lx[i] = n; writeLive({ i }) end end
 end
@@ -1740,7 +1785,7 @@ end
 local function buildTimingArt()
   for i, t in ipairs(TART) do
     for m = 1, t.n or 10 do
-      local img = N.images + 6 * (#COLKEYS + 1) + (i - 1) * 10 + m - 1
+      local img = N.images + 6 * (NCK + 1) + (i - 1) * 10 + m - 1
       local a = appTiming(t[1], m)
       DIAG.imgn = (DIAG.imgn or 0) + 1
       local ok = importImage(img, fmt("cp_%s_%d.png", t[1]:lower(), m))
@@ -1792,9 +1837,9 @@ local function setup()
     return false
   end
   if not Confirm("ColorPick " .. CP_VERSION,
-    fmt("Créer / refaire les objets ColorPick pour %d groupe(s) ?\n\nPresets 4.%d-%d et 1.%d-%d, séquences %d+, %d+, macros %d+ et %d+, images 3.%d-%d, layouts %d et %d.\nSeuls les objets \"CP ...\" sont remplacés (ceux des groupes retirés sont supprimés).",
+    fmt("Créer / refaire les objets ColorPick pour %d groupe(s) ?\n\nPresets 4.%d-%d et 1.%d-%d, séquences %d+, %d+, macros %d+ et %d+, images 3.%d-%d, layout %d%s.\nSeuls les objets \"CP ...\" sont remplacés (ceux des groupes retirés sont supprimés).",
       #GROUPS, pColor(1, false), N.presets_live + 2, N.presets_dimmer, N.presets_dimmer + #CONFIG.fx.formes,
-      N.seq_couleur, N.seq_dimmer, N.macros, N.macros_fxcol, N.images, N.images + 5, N.layout_picker, N.layout_fx)) then return false end
+      N.seq_couleur, N.seq_dimmer, N.macros, N.macros_fxcol, N.images, N.images + 5, N.layout_picker, N.layout_fx > 0 and " et " .. N.layout_fx or "")) then return false end
   if not previewOn() then return false end
   -- groupes retirés depuis le dernier SETUP : leurs séquences et leurs boutons "CP " partent
   for gi = #GROUPS + 1, 16 do
@@ -1808,13 +1853,10 @@ local function setup()
   }
   for _, s in ipairs(steps) do log(s[1] .. "…"); s[2]() end
   previewOff()
-  -- les paires (dégradé, FX) sont refaites à la demande avec les nouvelles couleurs
-  for base = 0, 1 do
-    for i = 0, 2 * NC * NC - 1 do
-      local id = (base == 0 and N.presets_degrade or N.presets_fx) + i
-      local o = obj("Preset 4." .. id)
-      if o and ours(o) then cmd("Delete Preset 4.%d /NoConfirmation", id) end
-    end
+  -- les paires (FX) sont refaites à la demande avec les nouvelles couleurs
+  for id = pPair(1, 1), pPair(2 * NC, 2 * NC) do
+    local o = obj("Preset 4." .. id)
+    if o and ours(o) then cmd("Delete Preset 4.%d /NoConfirmation", id) end
   end
   log("images, apparences, macros, layouts…")
   PAINT = {}
@@ -1828,7 +1870,7 @@ local function setup()
       LOG.err, table.concat(LOG.last, "\n"))
     if LOG.firstApp then msg = msg .. "\n\nPremière commande refusée sur les apparences :\n" .. LOG.firstApp end
   end
-  msg = msg .. fmt("\n\nLayouts %d \"CP PICKER\" et %d \"CP FX\".", N.layout_picker, N.layout_fx)
+  msg = msg .. fmt("\n\nLayout %d \"CP PICKER\".", N.layout_picker) .. (N.layout_fx > 0 and fmt("\nLayout %d \"CP FX\".", N.layout_fx) or "")
   if goboOn(1) or goboOn(2) or goboOn(3) then msg = msg .. fmt("\nLayout %d \"CP GOBO\".", N.layout_gobo) end
   MessageBox({ title = "ColorPick", message = msg, commands = { { value = 1, name = "OK" } } })
   return true
@@ -1858,6 +1900,14 @@ local function loadCfg()
   local f = load("return " .. s, "cfg", "t", {})
   local ok, t = pcall(f or function() end)
   if not ok or type(t) ~= "table" then warn("réglages du show illisibles : valeurs par défaut"); return end
+  -- réglages d'avant la palette de 15 couleurs : nouvelle palette, numéros décalés
+  if type(t.couleurs) == "table" and #t.couleurs ~= NC then
+    t.couleurs = nil
+    for _, b in pairs(t.bumps or {}) do b[3] = OLD14[b[3] or 0] end
+    local n = t.numeros or {}
+    if n.presets_live == 329 then n.presets_live = nil end
+    if n.presets_fx == 801 then n.presets_fx = nil end
+  end
   for _, k in ipairs(SAVED) do
     if type(t[k]) == "table" then replace(CONFIG[k], t[k]) elseif t[k] ~= nil then CONFIG[k] = t[k] end
   end
@@ -1877,14 +1927,14 @@ end
 -- fenêtre RÉGLAGES
 -------------------------------------------------------------------------------
 local NUMKEYS = {
-  { "presets_couleur", "presets couleur (pool 4, 28)" }, { "presets_degrade", "presets dégradé (pool 4, 392)" },
-  { "presets_fx", "presets FX couleur (pool 4, 392)" }, { "presets_dimmer", "presets dimmer (pool 1)" },
+  { "presets_couleur", "presets couleur (pool 4, 30)" },
+  { "presets_fx", "presets FX couleur (pool 4, 900)" }, { "presets_dimmer", "presets dimmer (pool 1)" },
   { "seq_couleur", "séquences couleur" }, { "seq_dimmer", "séquences dimmer" }, { "seq_bump", "séquences bump" },
-  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (83)" }, { "apparences", "apparences (261)" }, { "images", "images (pool 3, 266)" },
-  { "layout_picker", "layout PICKER" }, { "layout_fx", "layout FX" },
+  { "groupes_bump", "groupes des bumps" }, { "macros", "macros (83)" }, { "apparences", "apparences (273)" }, { "images", "images (pool 3, 266)" }, { "images_sup", "images de la 15e couleur (pool 3, 12)" },
+  { "layout_picker", "layout PICKER" }, { "layout_fx", "layout FX (0 = pas créé)" },
   { "seq_gobo", "séquences gobo / beam / focus (60)" }, { "macros_gobo", "macros du layout GOBO (1140)" },
   { "layout_gobo", "layout GOBO" },
-  { "presets_live", "presets FX 1 / FX 2 / BUMP (pool 4, 3)" }, { "macros_fxcol", "macros COULEUR 1 / 2 / BUMP, fonds, timing (89)" },
+  { "presets_live", "presets FX 1 / FX 2 / BUMP (pool 4, 3)" }, { "macros_fxcol", "macros COULEUR 1 / 2 / BUMP, fonds, timing, pastels (109)" },
 }
 local GENKEYS = {
   { "general", "fade", "fondu des couleurs (s)" }, { "general", "delay", "vague de delay (s)" }, { "general", "pastel_blanc", "pastel : % de blanc" },
@@ -1992,7 +2042,7 @@ local function reglages()
     y = y + ROW
   end
 
-  title("BUMPS  (nom, groupe ou projecteurs \"201,202\", couleur 1-14)")
+  title("BUMPS  (nom, groupe ou projecteurs \"201,202\", couleur 1-15)")
   for i = 1, MAXBUMPS do
     local b = CONFIG.bumps[i] or {}
     edit("bn_" .. i, b[1] or "", 20, 300)
@@ -2085,7 +2135,7 @@ local function reglages()
       bumps[#bumps + 1] = { nm, tonumber(gr) or gr, tonumber(val["bc_" .. i] or "") }
     end
   end
-  for _, k in ipairs(NUMKEYS) do CONFIG.numeros[k[1]] = math.floor(num("n_" .. k[1], 1, 9999, CONFIG.numeros[k[1]])) end
+  for _, k in ipairs(NUMKEYS) do CONFIG.numeros[k[1]] = math.floor(num("n_" .. k[1], k[1] == "layout_fx" and 0 or 1, 9999, CONFIG.numeros[k[1]])) end
   if #groups > 0 and #groups <= 16 then replace(CONFIG.groupes, groups) end
   replace(CONFIG.bumps, bumps)
   saveCfg()
@@ -2143,6 +2193,7 @@ local function Main(display, arg)
   else
     local gi = tonumber(up:match("^G(%d+)$") or "")
     local n = tonumber(up:match("^C(%d+)$") or "")
+    local np = tonumber(up:match("^P(%d+)$") or "")
     if gi and GROUPS[gi] then
       ST.sel[gi] = not ST.sel[gi] or nil
       if ST.sel[gi] then
@@ -2153,6 +2204,9 @@ local function Main(display, arg)
       end
     elseif n and CONFIG.couleurs[n] then
       pickColor(n)
+      ST.look = nil
+    elseif np and CONFIG.couleurs[np] then
+      pickColor(np + NC)
       ST.look = nil
     elseif ACT[up] then
       ACT[up]()
