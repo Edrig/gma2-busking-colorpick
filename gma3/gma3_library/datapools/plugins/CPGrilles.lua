@@ -1,11 +1,12 @@
 -- CP Grilles pour grandMA3 (Lua 5.4) : refait les grilles de sélection des groupes sol
+-- et la place de ces projecteurs dans leurs layouts,
 -- à partir des positions 3D du patch (par exemple après l'import d'un MVR).
 --   Plugin "CP Grilles"                   aperçu avant / après, n'écrit rien
 --   Plugin "CP Grilles" "PREVIEW"         le même aperçu, dans le System Monitor seulement
 --   Plugin "CP Grilles" "APPLY"           écrit les groupes, après confirmation
 --   Plugin "CP Grilles" "APPLY LB QUAD"   seulement ces familles
 --   Plugin "CP Grilles" "RESTORE"         remet les grilles d'avant le dernier APPLY
-local GRILLES_VERSION = "0.1.0"
+local GRILLES_VERSION = "0.2.0"
 
 -------------------------------------------------------------------------------
 -- réglages
@@ -15,12 +16,16 @@ local CONFIG = {
   colonne = 0.3,      -- écart en X (m) sous lequel deux projecteurs sont l'un derrière l'autre
   inverser_x = false, -- true si le plan a jardin du côté des X positifs
   -- Groupes : { numéro, nom attendu }. Un groupe dont le nom ne correspond pas n'est pas touché.
+  -- plan : layout de la famille, cherché par son nom (le numéro peut changer). Seuls les éléments déjà présents bougent.
+  --   projecteurs : par_m = unités par mètre, x = place du milieu de scène,
+  --                 y = place du nez de scène du patch (Y = 0), ou fixe = une hauteur constante
+  --   lampes      : une case = l par h, x = milieu du dessin, haut = première rangée
   -- Dérivés : linear, even, odd, tiers (1/3, 2/3, 3/3).
   familles = {
-    { cle = "PAINTE", nom = "Painte Sol", groupes = { { 2, "Painte Sol" } },
+    { cle = "PAINTE", nom = "Painte Sol", groupes = { { 2, "Painte Sol" } }, plan = { "Painte", par_m = 290 / 3, x = -43, fixe = 200 },
       derives = { linear = { 20, "StartShow Group 2 Linear" }, even = { 38, "StartShow Group 2 Even" }, odd = { 56, "StartShow Group 2 Odd" },
         t1 = { 74, "StartShow Group 2 1/3" }, t2 = { 92, "StartShow Group 2 2/3" }, t3 = { 110, "StartShow Group 2 3/3" } } },
-    { cle = "LB", nom = "LB Sol", groupes = { { 5, "LB Sol" } },
+    { cle = "LB", nom = "LB Sol", groupes = { { 5, "LB Sol" } }, plan = { "LedBeam", par_m = 150, x = -635, y = 105 },
       derives = { linear = { 23, "StartShow Group 5 Linear" }, even = { 41, "StartShow Group 5 Even" }, odd = { 59, "StartShow Group 5 Odd" },
         t1 = { 77, "StartShow Group 5 1/3" }, t2 = { 95, "StartShow Group 5 2/3" }, t3 = { 113, "StartShow Group 5 3/3" } } },
     { cle = "QUAD", nom = "Quad Sol", groupes = { { 7, "Quad Sol" } },
@@ -31,10 +36,12 @@ local CONFIG = {
     --   ecarts   true = trous réels entre les appareils ; false = appareils collés
     --   retournes = numéros des appareils posés à l'envers sans que le patch le dise
     { cle = "SVOBODA", nom = "Svoboda", leds = true, ecarts = true, retournes = {},
+      plan = { "Svoboda", l = 50, h = 25, x = 30, haut = 465 },
       groupes = { { 11, "Svoboda" }, { 29, "Pxl WW" }, { 47, "Pxl CW" }, { 30, "Svoboda Glow" } },
       couches = { "WW", "CW" }, centre = "Glow",
       lineaires = { { 131, "StartShow Group 9 Linear", 29 }, { 132, "StartShow Group 10 Linear", 47 } } },
-    { cle = "SUNSTRIP", nom = "Sunstrip", leds = true, ecarts = true, retournes = {}, groupes = { { 9, "Sunstrip" } } },
+    { cle = "SUNSTRIP", nom = "Sunstrip", leds = true, ecarts = true, retournes = {}, groupes = { { 9, "Sunstrip" } },
+      plan = { "Sunstrip", l = 50, h = 50, x = -322, haut = 39 } },
   },
 }
 
@@ -245,6 +252,11 @@ local function direct(o, k)
     if ok and v ~= nil and type(v) ~= "string" and type(v) ~= "number" and type(v) ~= "boolean" then return v end
   end
 end
+-- valeur telle que la console l'affiche (« 1001.1 », alors que la valeur brute donne 1001)
+local function shown(o, k)
+  local ok, v = pcall(function() return o:Get(k, Enums.Roles.Display) end)
+  return tostring(ok and v or "")
+end
 local function name(o)
   local ok, n = pcall(function() return o.name end)
   return tostring(ok and n or prop(o, "Name") or "")
@@ -339,6 +351,53 @@ local function cellText(list)
   return table.concat(t, " ")
 end
 
+-- layout : { no, nom, els = { { i, id, x, y } } }
+local function readLayout(no, attendu)
+  local L = obj("Layout " .. no)
+  if not L then return nil, fmt("layout %d absent", no) end
+  if name(L) ~= attendu then return nil, fmt("layout %d : nom « %s » au lieu de « %s »", no, name(L), attendu) end
+  local R = { no = no, nom = attendu, els = {}, lock = yes(prop(L, "Lock")) }
+  local function signed(v) v = round(v or 0); return v > 32767 and v - 65536 or v end
+  for i, e in ipairs(call(L, "Children") or {}) do
+    local o = direct(e, "Object")
+    local m = o and identity(o)
+    -- lien illisible (layout importé) : l'ID affiché suffit pour un projecteur ou une lampe directe
+    local id = m and m.id or shown(e, "ID"):match("^%d+%.?%d*$")
+    if id then R.els[#R.els + 1] = { i = i, id = id, x = signed(num(e, "PosX")), y = signed(num(e, "PosY")) } end
+  end
+  return R
+end
+
+local function layoutNo(nom)
+  local pool = DataPool().Layouts
+  for _, L in ipairs(call(pool, "Children") or {}) do
+    -- « Sunstrip: » et « Sunstrip » sont le même layout
+    if name(L):gsub("[%s:]+$", "") == nom then return math.tointeger(num(L, "No")), name(L) end
+  end
+end
+
+-- place = { [id] = { x, y } } ; ne retient que les éléments à déplacer
+local function planLayout(P, place)
+  local L = P.F.plan
+  if not L then return end
+  local no, nom = layoutNo(L[1])
+  if not no then P.notes[#P.notes + 1] = fmt("pas de layout « %s »", L[1]); return end
+  local R, err = readLayout(no, nom)
+  if not R then P.notes[#P.notes + 1] = err .. " : pas touché"; return end
+  if R.lock then P.notes[#P.notes + 1] = fmt("layout %d %s verrouillé : pas touché", R.no, R.nom); return end
+  local moves, vus, total, manque = {}, {}, 0, 0
+  for _, e in ipairs(R.els) do
+    local c = place[e.id]
+    if c then
+      total, vus[e.id] = total + 1, true
+      if e.x ~= c.x or e.y ~= c.y then moves[#moves + 1] = { i = e.i, id = e.id, x = c.x, y = c.y, ox = e.x, oy = e.y } end
+    end
+  end
+  for id in pairs(place) do if not vus[id] then manque = manque + 1 end end
+  if manque > 0 then P.notes[#P.notes + 1] = fmt("layout %d %s : %d absent(s) du layout, à ajouter à la main", R.no, R.nom, manque) end
+  P.layout = { no = R.no, nom = R.nom, moves = moves, total = total }
+end
+
 -- garde le groupe tel quel s'il est identique ; sinon ajoute l'écriture au plan
 local function addWrite(P, g, list)
   local same = #list == #g.members
@@ -414,7 +473,7 @@ local function planFamily(F)
     P.skip = "sans position 3D : " .. table.concat(manque, ", ")
     return P
   end
-  local cell = {}
+  local cell, place, L = {}, {}, F.plan
   if not F.leds then
     local items = {}
     for i, m in ipairs(order) do
@@ -424,6 +483,14 @@ local function planFamily(F)
     layoutFlat(items, CONFIG.pas)
     for _, it in ipairs(items) do cell[it.id] = it end
     P.ordre = orderFlat(items, CONFIG.colonne)
+    if L then
+      local x0, y0 = math.huge, -math.huge
+      for _, it in ipairs(items) do x0, y0 = math.min(x0, it.x), math.max(y0, it.y) end
+      for _, it in ipairs(items) do
+        place[it.id] = { x = round(L.x + x0 * L.par_m) + round(it.gx * CONFIG.pas * L.par_m),
+          y = L.fixe or round(L.y + y0 * L.par_m) - round(it.gy * CONFIG.pas * L.par_m) }
+      end
+    end
   else
     local units, byF = {}, {}
     for _, m in ipairs(order) do
@@ -444,9 +511,21 @@ local function planFamily(F)
     for _, u in ipairs(units) do
       for _, l in ipairs(u.corps) do cell[l.id] = l; P.ordre[#P.ordre + 1] = l end
       for _, l in ipairs(u.leds) do cell[l.id] = l end
+      if L then
+        local corps = {}
+        for _, l in ipairs(u.corps) do corps[l] = true end
+        -- la lampe centrale (Glow) se met sous l'appareil
+        for _, l in ipairs(u.leds) do place[l.id] = { x = l.gx, y = L.haut - (corps[l] and l.gy * L.h or (u.gy0 + u.gh) * L.h + 75) } end
+      end
       P.appareils = (P.appareils and P.appareils .. " " or "") .. u.fid
     end
   end
+  if L and F.leds then
+    local gmax = 0
+    for _, c in pairs(place) do gmax = math.max(gmax, c.x) end
+    for _, c in pairs(place) do c.x = round(L.x + (c.x - gmax / 2) * L.l - L.l / 2) end
+  end
+  planLayout(P, place)
   for _, g in ipairs(groups) do
     local list = {}
     for i, m in ipairs(g.members) do list[i] = { id = m.id, x = cell[m.id].gx, y = cell[m.id].gy } end
@@ -480,7 +559,7 @@ local function plan(filtre)
     if not filtre or filtre[F.cle] then
       local ok, P = pcall(planFamily, F)
       if not ok then P = { F = F, writes = {}, same = {}, notes = {}, skip = "erreur : " .. tostring(P) } end
-      if P.skip then P.writes = {} end
+      if P.skip then P.writes, P.layout = {}, nil end
       plans[#plans + 1] = P
     end
   end
@@ -505,6 +584,11 @@ local function report(plans)
         log("    avant : " .. cellText(w.g.members))
         log("    après : " .. cellText(w.list))
       end
+    end
+    if P.layout and not P.skip then
+      local l = P.layout
+      lines[#lines + 1] = fmt("   layout %d %s : %s", l.no, l.nom, #l.moves > 0 and fmt("%d sur %d à déplacer", #l.moves, l.total) or "rien à déplacer")
+      for _, m in ipairs(l.moves) do log(fmt("    layout %d.%d %s : %d/%d -> %d/%d", l.no, m.i, m.id, m.ox, m.oy, m.x, m.y)) end
     end
     for _, n in ipairs(P.notes) do lines[#lines + 1] = "   " .. n end
   end
@@ -589,6 +673,46 @@ local function decode(s)
   return { nom = nom, preserve = pre == "Y", list = list }
 end
 
+-- déplace les éléments d'un layout puis relit ; un élément n'est touché que s'il montre toujours le bon projecteur
+local function writeLayout(no, nom, moves)
+  local R, err = readLayout(no, nom)
+  if not R then return false, err .. " : pas touché" end
+  if R.lock then return false, fmt("layout %d verrouillé : pas touché", no) end
+  local by, bad = {}, 0
+  for _, e in ipairs(R.els) do by[e.i] = e end
+  for _, m in ipairs(moves) do
+    if by[m.i] and by[m.i].id == m.id then
+      cmd(fmt('Set Layout %d.%d Property "PosX" "%d"', no, m.i, m.x))
+      cmd(fmt('Set Layout %d.%d Property "PosY" "%d"', no, m.i, m.y))
+    else bad = bad + 1 end
+  end
+  coroutine.yield(0.05)
+  R, err = readLayout(no, nom)
+  if not R then return false, err end
+  by = {}
+  for _, e in ipairs(R.els) do by[e.i] = e end
+  for _, m in ipairs(moves) do
+    local e = by[m.i]
+    if e and e.id == m.id and (e.x ~= m.x or e.y ~= m.y) then bad = bad + 1 end
+  end
+  if bad > 0 then return false, fmt("layout %d : %d élément(s) pas déplacé(s)", no, bad) end
+  return true
+end
+local function encodeLayout(l)
+  local t = {}
+  for i, m in ipairs(l.moves) do t[i] = fmt("%d:%s@%d,%d", m.i, m.id, m.ox, m.oy) end
+  return l.nom .. "|" .. table.concat(t, " ")
+end
+local function decodeLayout(s)
+  local nom, body = tostring(s or ""):match("^(.-)|(.*)$")
+  if not nom then return nil end
+  local moves = {}
+  for i, id, x, y in body:gmatch("(%d+):([%d%.]+)@(%-?%d+),(%-?%d+)") do
+    moves[#moves + 1] = { i = math.tointeger(tonumber(i)), id = id, x = math.tointeger(tonumber(x)), y = math.tointeger(tonumber(y)) }
+  end
+  return { nom = nom, moves = moves }
+end
+
 local function box(title, message, yesText, timeout)
   local commands = { { value = 0, name = yesText and "ANNULER" or "OK" } }
   if yesText then commands[2] = { value = 1, name = yesText } end
@@ -599,18 +723,20 @@ end
 local function finish(what, done, bad)
   for _, l in ipairs(bad) do warn(l) end
   for _, l in ipairs(ERR) do warn(l) end
-  local m = fmt("%s : %d groupe(s) écrit(s), %d problème(s)", what, done, #bad)
+  local m = fmt("%s : %d groupe(s) ou layout(s) écrit(s), %d problème(s)", what, done, #bad)
   log(m)
   box("CP Grilles", m .. (#bad > 0 and "\n\n" .. table.concat(bad, "\n") or ""))
 end
 
 local function apply(plans)
   local lines = report(plans)
-  local W, old = {}, {}
+  local W, old, LW, oldL = {}, {}, {}, {}
   for _, P in ipairs(plans) do for _, w in ipairs(P.writes) do W[#W + 1] = w end end
-  if #W == 0 then box("CP Grilles", "Rien à écrire.\n\n" .. table.concat(lines, "\n")); return end
+  for _, P in ipairs(plans) do if P.layout and #P.layout.moves > 0 then LW[#LW + 1] = P.layout end end
+  if #W + #LW == 0 then box("CP Grilles", "Rien à écrire.\n\n" .. table.concat(lines, "\n")); return end
   local t = {}
   for _, w in ipairs(W) do t[#t + 1] = fmt("%d %s", w.g.no, w.g.nom) end
+  for _, l in ipairs(LW) do t[#t + 1] = fmt("layout %d %s", l.no, l.nom) end
   if not box("CP Grilles : écrire ces groupes ?", table.concat(t, "\n") .. "\n\n" .. table.concat(lines, "\n")
       .. "\n\nLes recettes qui utilisent ces groupes seront recalculées : visible si une séquence joue."
       .. "\nLa sauvegarde du APPLY précédent sera remplacée.", "ÉCRIRE") then
@@ -618,36 +744,54 @@ local function apply(plans)
     return
   end
   for no in tostring(GetVar(GlobalVars(), SAVE) or ""):gmatch("%d+") do DelVar(GlobalVars(), SAVE .. "_" .. no) end
+  for no in tostring(GetVar(GlobalVars(), SAVE .. "_L") or ""):gmatch("%d+") do DelVar(GlobalVars(), SAVE .. "_L" .. no) end
   for i, w in ipairs(W) do
     local key, s = SAVE .. "_" .. w.g.no, encode(w.g)
     SetVar(GlobalVars(), key, s)
     if GetVar(GlobalVars(), key) ~= s then warn("sauvegarde impossible : rien n'a été écrit"); return end
     old[i] = w.g.no
   end
+  for i, l in ipairs(LW) do
+    local key, s = SAVE .. "_L" .. l.no, encodeLayout(l)
+    SetVar(GlobalVars(), key, s)
+    if GetVar(GlobalVars(), key) ~= s then warn("sauvegarde impossible : rien n'a été écrit"); return end
+    oldL[i] = l.no
+  end
   SetVar(GlobalVars(), SAVE, table.concat(old, ","))
+  SetVar(GlobalVars(), SAVE .. "_L", table.concat(oldL, ","))
   local done, bad = 0, {}
-  inPreview(function()
+  local ok = #W == 0 or inPreview(function()
     for _, w in ipairs(W) do
       local ok, err = writeGroup(w.g.no, w.g.nom, w.list, w.preserve)
       if ok then done = done + 1 else bad[#bad + 1] = err end
     end
   end)
+  if ok then
+    for _, l in ipairs(LW) do
+      local fait, err = writeLayout(l.no, l.nom, l.moves)
+      if fait then done = done + 1 else bad[#bad + 1] = err end
+    end
+  else bad[#bad + 1] = "layouts pas touchés" end
   finish("APPLY", done, bad)
 end
 
 local function restore()
-  local R, t = {}, {}
+  local R, t, RL = {}, {}, {}
   for no in tostring(GetVar(GlobalVars(), SAVE) or ""):gmatch("%d+") do
     local d = decode(GetVar(GlobalVars(), SAVE .. "_" .. no))
     if d then d.no = math.tointeger(tonumber(no)); R[#R + 1] = d; t[#t + 1] = fmt("%d %s", d.no, d.nom) end
   end
-  if #R == 0 then box("CP Grilles", "Aucune sauvegarde : rien à remettre."); return end
-  if not box("CP Grilles : remettre ces groupes ?", table.concat(t, "\n") .. "\n\nLeur contenu d'avant le dernier APPLY sera remis.", "REMETTRE") then
+  for no in tostring(GetVar(GlobalVars(), SAVE .. "_L") or ""):gmatch("%d+") do
+    local d = decodeLayout(GetVar(GlobalVars(), SAVE .. "_L" .. no))
+    if d then d.no = math.tointeger(tonumber(no)); RL[#RL + 1] = d; t[#t + 1] = fmt("layout %d %s", d.no, d.nom) end
+  end
+  if #R + #RL == 0 then box("CP Grilles", "Aucune sauvegarde : rien à remettre."); return end
+  if not box("CP Grilles : remettre ces objets ?", table.concat(t, "\n") .. "\n\nLeur contenu d'avant le dernier APPLY sera remis.", "REMETTRE") then
     log("RESTORE annulé, rien n'a été écrit")
     return
   end
   local done, bad = 0, {}
-  inPreview(function()
+  local ok = #R == 0 or inPreview(function()
     for _, d in ipairs(R) do
       local g, err = readGroup(d.no, d.nom)
       local ok = false
@@ -658,6 +802,12 @@ local function restore()
       if ok then done = done + 1 else bad[#bad + 1] = err end
     end
   end)
+  if ok then
+    for _, d in ipairs(RL) do
+      local fait, err = writeLayout(d.no, d.nom, d.moves)
+      if fait then done = done + 1 else bad[#bad + 1] = err end
+    end
+  else bad[#bad + 1] = "layouts pas touchés" end
   finish("RESTORE", done, bad)
 end
 
