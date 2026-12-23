@@ -1,12 +1,12 @@
 -- CP LOS pour grandMA3 (Lua 5.4) : 4 mémoires pour LOS 1 et 4 pour LOS 2 (layout LOS du StartShow).
 --   Plugin "CP LOS" "STORE"   arme / désarme l'enregistrement
---   Plugin "CP LOS" "1 3"     LOS 1, mémoire 3 : rappelle, ou enregistre si STORE est armé
+--   Plugin "CP LOS" "1 3"     LOS 1, mémoire 3 : rappelle ; enregistre si elle est vide ou si STORE est armé
 --   Plugin "CP LOS" "PASTEL 1"      interrupteur pastel de LOS 1
 --   Plugin "CP LOS" "COLOR 1 Red"   (dernière ligne des macros "LOS1 Color Red") passe en pastel si allumé
 -- Une mémoire = les boutons allumés du LOS (groupes, dimmer, prisme, gobo, iris, shutter, zoom,
 -- position, couleur, interrupteur pastel, fade, off time, xwing, xdelay). Le rappel rejoue les macros de ces
 -- boutons : les recipes et les retours suivent comme si on avait cliqué.
-local CPLOS_VERSION = "0.2.0"
+local CPLOS_VERSION = "0.2.1"
 
 local fmt = string.format
 -- réglages d'un LOS : début du nom des macros ; un seul bouton allumé par famille
@@ -178,7 +178,8 @@ return function(_, arg)
     setPastel(l, not pastel(l))
   elseif los then
     los, slot = tonumber(los), tonumber(slot)
-    if armed then
+    -- mémoire vide : un simple clic enregistre (avant, il ne faisait rien)
+    if armed or (var(fmt("CPLos%d_%d", los, slot)) or "") == "" then
       store(los, slot)
       var("CPLosStore", "0")
       paintStore(false)

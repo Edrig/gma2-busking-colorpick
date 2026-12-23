@@ -172,11 +172,12 @@ Déplace aussi ces projecteurs dans leurs layouts « Painte », « LedBeam », �
 - Les presets de position ne sont pas corrigés. À faire hors du show : les recettes se
   recalculent.
 
-CP LOS (plugin séparé, version 0.2.0)
+CP LOS (plugin séparé, version 0.2.1)
 -------------------------------------
 Pour le layout LOS du StartShow : 4 mémoires et un interrupteur pastel par LOS.
   Plugin "CP LOS" "STORE"   arme l'enregistrement (recliquer pour annuler)
-  Plugin "CP LOS" "1 3"     LOS 1, mémoire 3 : enregistre si STORE est armé, sinon rappelle
+  Plugin "CP LOS" "1 3"     LOS 1, mémoire 3 : enregistre si elle est vide ou si
+                            STORE est armé, sinon rappelle
   Plugin "CP LOS" "PASTEL 1"  allume / éteint le pastel de LOS 1 (2 = LOS 2)
 - Pastel allumé : la couleur en cours et les suivantes prennent les presets "CP <couleur>
   pastel" de ColorPick. Les macros "LOS1 Color <couleur>" / "LOS2 Color <couleur>" ont pour
